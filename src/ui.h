@@ -36,12 +36,11 @@ namespace BoxChars {
 void afficher_ligne_horizontal(size_t longueur, const std::string &remplissage,
                                const std::string &debut = "", const std::string &fin = "");
 
-void afficher_titre(size_t longueur, const std::string &remplissage, const std::string &debut = "",
-                    const std::string &fin = "");
+void afficher_titre(const std::string &titre, size_t longueur);
 
 class Bouton {
 public:
-  static size_t HAUTEUR;
+  static const size_t HAUTEUR;
 private:
   std::string text;
   std::function<void()> action;
@@ -49,7 +48,7 @@ private:
 public:
   Bouton(std::string text, std::function<void()> action) : text(text), action(action) {}
 
-  void afficher_ligne(size_t ligne) const;
+  void afficher_ligne(size_t ligne, Taille2D &taille) const;
 };
 
 class Menu {

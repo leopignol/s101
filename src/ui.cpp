@@ -1,8 +1,8 @@
-#include <iostream>
 #include "ui.h"
+#include <iostream>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
-#include <sys/ioctl.h>
 
 using namespace std;
 
@@ -13,8 +13,7 @@ Taille2D tailleTerminal() {
   return {(size_t)terminal.ws_col, (size_t)terminal.ws_row};
 }
 
-void afficher_ligne_horizontal(size_t longueur, const string &remplissage, const string &debut = "",
-                               const string &fin = "") {
+void afficher_ligne_horizontal(size_t longueur, const string &remplissage, const string &debut, const string &fin) {
   cout << debut;
   for (size_t i = 0; i < longueur; ++i)
     cout << remplissage;
@@ -27,12 +26,14 @@ void afficher_titre(const string &titre, size_t longueur) {
   size_t a_remplire = longueur - titre.size();
   size_t avant_text = a_remplire / 2;
   size_t apres_text = a_remplire - avant_text;
-  afficher_ligne_horizontal(avant_text, BoxChars::kLigneDoubleHorizontal, BoxChars::kCoinDoubleGaucheHaut, BoxChars::kSeparateurVerticalDoubleGauche);
+  afficher_ligne_horizontal(avant_text, BoxChars::kLigneDoubleHorizontal, BoxChars::kCoinDoubleGaucheHaut,
+                            BoxChars::kSeparateurVerticalDoubleGauche);
   cout << titre;
-  afficher_ligne_horizontal(apres_text, BoxChars::kLigneDoubleHorizontal, BoxChars::kSeparateurVerticalDoubleGauche, BoxChars::kCoinDoubleDroiteHaut);
+  afficher_ligne_horizontal(apres_text, BoxChars::kLigneDoubleHorizontal, BoxChars::kSeparateurVerticalDoubleGauche,
+                            BoxChars::kCoinDoubleDroiteHaut);
 }
 
-size_t Bouton::HAUTEUR = 3;
+const size_t Bouton::HAUTEUR = 3;
 
 void Menu::ajouter_bouton(const Bouton &bouton) { boutons.push_back(bouton); }
 
