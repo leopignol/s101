@@ -7,16 +7,17 @@
 
 char getch();
 
-void initMatrice(matrice_t &matrice, matrice_t &matriceDirection,
-                 Position &posJoueur, Position &posDrapeau);
+void initJeuFichier(char *fichier, matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur,
+                    Position2D &posDrapeau);
+
+void initMatrice(matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur, Position2D &posDrapeau);
 
 void couleurFg(uint8_t code);
 void couleurBg(uint8_t code);
 
-void coupJeton(matrice_t &matrix, char direction, Position &position,
-               ushort &moveCount);
+void coupJeton(matrice_t &matrix, char direction, Position2D &position, ushort &moveCount);
 
-void ppal(matrice_t &matrice, matrice_t &matriceDirection, Position &posJoueur,
-          Position &posDrapeau, ushort nbCoups);
+void ppal(matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur, Position2D &posDrapeau,
+          ushort nbCoups);
 
 #endif

@@ -3,9 +3,10 @@
 
 #include "types.h"
 
-void afficherMatrice(const matrice_t &matrice,
-                     const matrice_t &matriceDirection);
+void afficherMatrice(const matrice_t &matrice, const matrice_t &matriceDirection);
 
 void afficherJeu(const matrice_t &matrice, const matrice_t &matriceDirection);
+
+Taille2D tailleTerminal();
 
 #endif

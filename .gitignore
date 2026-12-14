@@ -1,5 +1,5 @@
 /.gram/
 /.qtcreator/
+/.vscode/
 /build/
-.vscode
 *test*

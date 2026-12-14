@@ -8,8 +8,8 @@
 #include <vector>
 
 bool estValide(int ordonnee, int abscisse, size_t nbLignes, size_t nbColonnes) {
-  return (ordonnee > 0 && ordonnee < static_cast<int>(nbLignes) - 1 &&
-          abscisse > 0 && abscisse < static_cast<int>(nbColonnes) - 1);
+  return (ordonnee > 0 && ordonnee < static_cast<int>(nbLignes) - 1 && abscisse > 0 &&
+          abscisse < static_cast<int>(nbColonnes) - 1);
 }
 
 void precalculMurs(matrice_t &labyrinthe, matrice_t &murs) {
@@ -40,9 +40,8 @@ void precalculMurs(matrice_t &labyrinthe, matrice_t &murs) {
   }
 }
 
-void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes,
-                       size_t nbColonnes, Position &posJoueur,
-                       Position &posDrapeau) {
+void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes, size_t nbColonnes,
+                       Position2D &posJoueur, Position2D &posDrapeau) {
   labyrinthe.assign(nbLignes, ligne_t(nbColonnes, kMur));
   murs.assign(nbLignes, ligne_t(nbColonnes, kMur));
 
@@ -55,16 +54,16 @@ void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes,
   const int deltaAbscisse[4] = {0, 0, -2, 2};
 
   // 2. Point de départ pour creuser (abscisse = 1, ordonnee = 1)
-  Position depart = {1, 1};
+  Position2D depart = {1, 1};
 
   labyrinthe[depart.ordonnee][depart.abscisse] = kVide;
 
-  std::stack<Position> pile;
+  std::stack<Position2D> pile;
   pile.push(depart);
 
   // 3. Boucle principale de retour sur trace (Backtracking)
   while (!pile.empty()) {
-    Position actuelle = pile.top();
+    Position2D actuelle = pile.top();
 
     std::vector<uint8_t> directions = {0, 1, 2, 3};
     std::shuffle(directions.begin(), directions.end(), moteurAleatoire);
@@ -86,7 +85,7 @@ void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes,
         labyrinthe[murOrdonnee][murAbscisse] = kVide;
 
         // Ouvrir la nouvelle case
-        Position suivante = {nouvelleAbscisse, nouvelleOrdonnee};
+        Position2D suivante                              = {nouvelleAbscisse, nouvelleOrdonnee};
         labyrinthe[suivante.ordonnee][suivante.abscisse] = kVide;
 
         pile.push(suivante);
