@@ -2,6 +2,7 @@
 #include "constantes.h"
 #include "labyrinthe.h"
 #include "types.h"
+#include "ui.h"
 
 #include <sys/ioctl.h>
 #include <sys/types.h>
