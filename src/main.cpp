@@ -1,4 +1,3 @@
-#include "affichage.h"
 #include "jeu.h"
 #include "types.h"
 
@@ -28,9 +27,6 @@ int main(int argc, char *argv[]) {
 
   cout << "Création d'une matrice " << labyrinthe.size() << "x" << labyrinthe[0].size() << "." << endl;
   cout << "Appuyez sur n'importe quelle touche pour continuer." << endl;
-  getch();
-
-  afficherJeu(labyrinthe, murs);
 
   ppal(labyrinthe, murs, posJoueur, posDrapeau, nbCoups);
 

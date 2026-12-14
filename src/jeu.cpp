@@ -236,6 +236,9 @@ void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort 
 
 void ppal(matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur, Position2D &posDrapeau,
           ushort nbCoups) {
+  getch();
+  afficherJeu(matrice, matriceDirection);
+
   char action;
   while (true) {
     action = getch();
