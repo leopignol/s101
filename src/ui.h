@@ -2,7 +2,7 @@
 #define UI_H
 #include <functional>
 #include <string>
-#include <types.h>
+#include "types.h"
 #include <vector>
 
 namespace BoxChars {
@@ -33,13 +33,15 @@ namespace BoxChars {
 
 } // namespace BoxChars
 
-void afficher_ligne_vertical(size_t longueur, const std::string &remplissage,
-                             const std::string &debut = "", const std::string &fin = "");
+void afficher_ligne_horizontal(size_t longueur, const std::string &remplissage,
+                               const std::string &debut = "", const std::string &fin = "");
 
 void afficher_titre(size_t longueur, const std::string &remplissage, const std::string &debut = "",
                     const std::string &fin = "");
 
 class Bouton {
+public:
+  static size_t HAUTEUR;
 private:
   std::string text;
   std::function<void()> action;
@@ -64,5 +66,7 @@ public:
 
   void afficher(Taille2D taille) const;
 };
+
+Taille2D tailleTerminal();
 
 #endif

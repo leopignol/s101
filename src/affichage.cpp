@@ -3,9 +3,6 @@
 #include "types.h"
 
 #include <sys/ioctl.h>
-#include <sys/types.h>
-#include <termios.h>
-#include <unistd.h>
 
 #include <cstdint>
 #include <iostream>
@@ -59,11 +56,4 @@ void afficherJeu(const matrice_t &matrice, const matrice_t &matriceDirection) {
   cout << endl;
 
   afficherMatrice(matrice, matriceDirection);
-}
-
-Taille2D tailleTerminal() {
-  struct winsize terminal;
-  ioctl(STDOUT_FILENO, TIOCGWINSZ, &terminal);
-
-  return {(size_t)terminal.ws_col, (size_t)terminal.ws_row};
 }
