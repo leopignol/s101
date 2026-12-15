@@ -3,9 +3,8 @@
 
 #include "types.h"
 
-void precalculMurs(matrice_t &labyrinthe, matrice_t &murs);
+void precalculMurs(Monde &monde);
 
-void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &matriceDirection, size_t nbLignes, size_t nbColonnes,
-                       Position2D &posJoueur, Position2D &posDrapeau);
+void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes);
 
 #endif

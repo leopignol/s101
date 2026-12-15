@@ -4,6 +4,7 @@
 #include "types.h"
 #include "ui.h"
 
+#include <cmath>
 #include <sys/ioctl.h>
 #include <sys/types.h>
 #include <termios.h>
@@ -17,7 +18,7 @@
 #include <string>
 #include <vector>
 
-using std::cin, std::cout, std::cerr, std::endl, std::string;
+using std::cin, std::cout, std::cerr, std::endl, std::string, std::vector;
 
 char getch() {
   char buf = 0;
@@ -41,7 +42,7 @@ void trim(string &s) {
 }
 
 void parseLigneFichier(string &ligne, size_t &nbLignes, size_t &nbColonnes, Position2D &posJoueur,
-                       Position2D &posDrapeau, std::vector<string> &matriceStr, bool &checkJoueur, bool &checkDrapeau,
+                       Position2D &posDrapeau, vector<string> &matriceStr, bool &checkJoueur, bool &checkDrapeau,
                        bool &checkGrille) {
   trim(ligne);
 
@@ -97,9 +98,8 @@ void parseLigneFichier(string &ligne, size_t &nbLignes, size_t &nbColonnes, Posi
     matriceStr.push_back(ligne);
 }
 
-void initJeuFichier(char *fichier, matrice_t &labyrinthe, matrice_t &murs, Position2D &posJoueur,
-                    Position2D &posDrapeau) {
-  std::vector<string> matriceStr;
+void initJeuFichier(char *fichier, Monde &monde) {
+  vector<string> matriceStr;
   size_t nbLignes   = 0;
   size_t nbColonnes = 0;
 
@@ -115,31 +115,31 @@ void initJeuFichier(char *fichier, matrice_t &labyrinthe, matrice_t &murs, Posit
 
   string ligne;
   while (getline(entree, ligne))
-    parseLigneFichier(ligne, nbLignes, nbColonnes, posJoueur, posDrapeau, matriceStr, checkJoueur, checkDrapeau,
-                      checkGrille);
+    parseLigneFichier(ligne, nbLignes, nbColonnes, monde.posJoueur, monde.posDrapeau, matriceStr, checkJoueur,
+                      checkDrapeau, checkGrille);
 
   if (matriceStr.size() == 0 || matriceStr.size() != nbLignes || matriceStr[0].size() != nbColonnes) {
     cerr << "Matrice invalide\u0020!" << endl;
     exit(1);
   }
 
-  labyrinthe.assign(matriceStr.size(), ligne_t(nbColonnes, kVide));
-  murs.assign(matriceStr.size(), ligne_t(nbColonnes, kVide));
+  monde.labyrinthe.assign(matriceStr.size(), ligne_t(nbColonnes, kVide));
+  monde.murs.assign(matriceStr.size(), ligne_t(nbColonnes, kVide));
   for (size_t i = 0; i < matriceStr.size(); ++i) {
     string ligne = matriceStr[i];
     for (size_t j = 0; j < ligne.size(); ++j)
-      labyrinthe[i][j] = ligne[j];
+      monde.labyrinthe[i][j] = ligne[j];
   }
 
-  labyrinthe[posJoueur.ordonnee][posJoueur.abscisse]   = kJoueur;
-  labyrinthe[posDrapeau.ordonnee][posDrapeau.abscisse] = kDrapeau;
+  monde.labyrinthe[monde.posJoueur.ordonnee][monde.posJoueur.abscisse]   = kJoueur;
+  monde.labyrinthe[monde.posDrapeau.ordonnee][monde.posDrapeau.abscisse] = kDrapeau;
 
-  precalculMurs(labyrinthe, murs);
+  // precalculMurs(labyrinthe, murs);
 
   entree.close();
 }
 
-void initMatrice(matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur, Position2D &posDrapeau) {
+void initMatrice(Monde &monde) {
   size_t nbLignes   = 0;
   size_t nbColonnes = 0;
 
@@ -169,7 +169,7 @@ void initMatrice(matrice_t &matrice, matrice_t &matriceDirection, Position2D &po
       cout << "(Ajustement a " << ++nbColonnes << " colonnes pour un cadre regulier)" << endl;
   }
 
-  genererLabyrinthe(matrice, matriceDirection, nbLignes, nbColonnes, posJoueur, posDrapeau);
+  genererLabyrinthe(monde, nbLignes, nbColonnes);
 }
 
 void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort &nbCoups) {
@@ -177,10 +177,14 @@ void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort 
 
   switch (tolower(direction)) {
   case kHaut:
-    if (position.ordonnee == 0)
+    if (position.ordonnee == 0) {
+      cout << '\a';
       return;
-    if (matrice[position.ordonnee - 1][position.abscisse] == kMur)
+    }
+    if (matrice[position.ordonnee - 1][position.abscisse] == kMur) {
+      cout << '\a';
       return;
+    }
 
     jeton                                             = matrice[position.ordonnee][position.abscisse];
     matrice[position.ordonnee][position.abscisse]     = kVide;
@@ -190,10 +194,14 @@ void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort 
     break;
 
   case kBas:
-    if (position.ordonnee == matrice.size() - 1)
+    if (position.ordonnee == matrice.size() - 1) {
+      cout << '\a';
       return;
-    if (matrice[position.ordonnee + 1][position.abscisse] == kMur)
+    }
+    if (matrice[position.ordonnee + 1][position.abscisse] == kMur) {
+      cout << '\a';
       return;
+    }
 
     jeton                                             = matrice[position.ordonnee][position.abscisse];
     matrice[position.ordonnee][position.abscisse]     = kVide;
@@ -203,10 +211,14 @@ void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort 
     break;
 
   case kGauche:
-    if (position.abscisse == 0)
+    if (position.abscisse == 0) {
+      cout << '\a';
       return;
-    if (matrice[position.ordonnee][position.abscisse - 1] == kMur)
+    }
+    if (matrice[position.ordonnee][position.abscisse - 1] == kMur) {
+      cout << '\a';
       return;
+    }
 
     jeton                                             = matrice[position.ordonnee][position.abscisse];
     matrice[position.ordonnee][position.abscisse]     = kVide;
@@ -216,10 +228,14 @@ void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort 
     break;
 
   case kDroite:
-    if (position.abscisse == matrice[0].size() - 1)
+    if (position.abscisse == matrice[0].size() - 1) {
+      cout << '\a';
       return;
-    if (matrice[position.ordonnee][position.abscisse + 1] == kMur)
+    }
+    if (matrice[position.ordonnee][position.abscisse + 1] == kMur) {
+      cout << '\a';
       return;
+    }
 
     jeton                                             = matrice[position.ordonnee][position.abscisse];
     matrice[position.ordonnee][position.abscisse]     = kVide;
@@ -235,10 +251,33 @@ void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort 
   ++nbCoups;
 }
 
-void ppal(matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur, Position2D &posDrapeau,
-          ushort nbCoups) {
+void avancerBrouillard(Monde &monde) {
+  for (size_t i = 0; i < monde.brouillard.size(); ++i) {
+    for (size_t j = 0; j < monde.brouillard[i].size(); ++j) {
+      size_t abscisseJoueur =
+          (monde.posJoueur.abscisse > j) ? (monde.posJoueur.abscisse - j) : (j - monde.posJoueur.abscisse);
+      size_t ordonneeJoueur =
+          (monde.posJoueur.ordonnee > i) ? (monde.posJoueur.ordonnee - i) : (i - monde.posJoueur.ordonnee);
+      double distanceJoueur = sqrt(pow((double)abscisseJoueur, 2) + pow((double)ordonneeJoueur, 2));
+
+      size_t abscisseDrapeau =
+          (monde.posDrapeau.abscisse > j) ? (monde.posDrapeau.abscisse - j) : (j - monde.posDrapeau.abscisse);
+      size_t ordonneeDrapeau =
+          (monde.posDrapeau.ordonnee > i) ? (monde.posDrapeau.ordonnee - i) : (i - monde.posDrapeau.ordonnee);
+      double distanceDrapeau = sqrt(pow((double)abscisseDrapeau, 2) + pow((double)ordonneeDrapeau, 2));
+
+      if (distanceJoueur <= monde.parametres.fogOfWar || distanceDrapeau <= monde.parametres.fogOfWar)
+        monde.brouillard[i][j] = false;
+    }
+  }
+}
+
+void ppal(Monde &monde) {
+  monde.brouillard.assign(monde.labyrinthe.size(), vector<bool>(monde.labyrinthe[0].size(), true));
+  ushort nbCoups;
   getch();
-  afficherJeu(matrice, matriceDirection);
+  avancerBrouillard(monde);
+  afficherJeu(monde);
 
   char action;
   while (true) {
@@ -249,10 +288,12 @@ void ppal(matrice_t &matrice, matrice_t &matriceDirection, Position2D &posJoueur
       break;
     }
 
-    coupJeton(matrice, action, posJoueur, nbCoups);
-    afficherJeu(matrice, matriceDirection);
+    coupJeton(monde.labyrinthe, action, monde.posJoueur, nbCoups);
+    avancerBrouillard(monde);
+    afficherJeu(monde);
 
-    if (posJoueur.abscisse == posDrapeau.abscisse && posJoueur.ordonnee == posDrapeau.ordonnee) {
+    if (monde.posJoueur.abscisse == monde.posDrapeau.abscisse &&
+        monde.posJoueur.ordonnee == monde.posDrapeau.ordonnee) {
       cout << "Bravo\u0020! Vous avez gagné après " << nbCoups << " coups." << endl;
       break;
     }

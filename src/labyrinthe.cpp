@@ -12,16 +12,16 @@ bool estValide(int ordonnee, int abscisse, size_t nbLignes, size_t nbColonnes) {
           abscisse < static_cast<int>(nbColonnes) - 1);
 }
 
-void precalculMurs(matrice_t &labyrinthe, matrice_t &murs) {
-  for (size_t i = 0; i < labyrinthe.size(); ++i) {
-    const ligne_t &ligne = labyrinthe[i];
+void precalculMurs(Monde &monde) {
+  for (size_t i = 0; i < monde.labyrinthe.size(); ++i) {
+    const ligne_t &ligne = monde.labyrinthe[i];
     for (size_t j = 0; j < ligne.size(); ++j) {
       const char &cellule = ligne[j];
       if (cellule != kMur)
         continue;
 
-      bool haut   = (i > 0) && labyrinthe[i - 1][j] == kMur;
-      bool bas    = (i + 1 < labyrinthe.size()) && labyrinthe[i + 1][j] == kMur;
+      bool haut   = (i > 0) && monde.labyrinthe[i - 1][j] == kMur;
+      bool bas    = (i + 1 < monde.labyrinthe.size()) && monde.labyrinthe[i + 1][j] == kMur;
       bool gauche = (j > 0) && ligne[j - 1] == kMur;
       bool droite = (j + 1 < ligne.size()) && ligne[j + 1] == kMur;
 
@@ -35,15 +35,14 @@ void precalculMurs(matrice_t &labyrinthe, matrice_t &murs) {
       if (droite)
         direction |= (1U << 3);
 
-      murs[i][j] = direction;
+      monde.murs[i][j] = direction;
     }
   }
 }
 
-void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes, size_t nbColonnes,
-                       Position2D &posJoueur, Position2D &posDrapeau) {
-  labyrinthe.assign(nbLignes, ligne_t(nbColonnes, kMur));
-  murs.assign(nbLignes, ligne_t(nbColonnes, kMur));
+void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
+  monde.labyrinthe.assign(nbLignes, ligne_t(nbColonnes, kMur));
+  monde.murs.assign(nbLignes, ligne_t(nbColonnes, kMur));
 
   // Moteur aléatoire standard
   std::random_device generateurMateriel;
@@ -56,7 +55,7 @@ void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes, 
   // 2. Point de départ pour creuser (abscisse = 1, ordonnee = 1)
   Position2D depart = {1, 1};
 
-  labyrinthe[depart.ordonnee][depart.abscisse] = kVide;
+  monde.labyrinthe[depart.ordonnee][depart.abscisse] = kVide;
 
   std::stack<Position2D> pile;
   pile.push(depart);
@@ -76,17 +75,18 @@ void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes, 
       // Si la case à distance 2 est valide et n'a pas encore été visitée (est
       // un mur)
       if (estValide(nouvelleOrdonnee, nouvelleAbscisse, nbLignes, nbColonnes) &&
-          labyrinthe[nouvelleOrdonnee][nouvelleAbscisse] == kMur) {
+          monde.labyrinthe[nouvelleOrdonnee][nouvelleAbscisse] == kMur) {
 
         size_t murOrdonnee = actuelle.ordonnee + deltaOrdonnee[dir] / 2;
         size_t murAbscisse = actuelle.abscisse + deltaAbscisse[dir] / 2;
 
         // Abattre le mur intermédiaire
-        labyrinthe[murOrdonnee][murAbscisse] = kVide;
+        monde.labyrinthe[murOrdonnee][murAbscisse] = kVide;
 
         // Ouvrir la nouvelle case
-        Position2D suivante                              = {nouvelleAbscisse, nouvelleOrdonnee};
-        labyrinthe[suivante.ordonnee][suivante.abscisse] = kVide;
+        Position2D suivante = {nouvelleAbscisse, nouvelleOrdonnee};
+
+        monde.labyrinthe[suivante.ordonnee][suivante.abscisse] = kVide;
 
         pile.push(suivante);
         aAvance = true;
@@ -100,19 +100,19 @@ void genererLabyrinthe(matrice_t &labyrinthe, matrice_t &murs, size_t nbLignes, 
   }
 
   // 4. Placer l'entrée (E) en haut et la sortie (S) en bas
-  labyrinthe[0][1] = kJoueur;
+  monde.labyrinthe[0][1] = kJoueur;
 
-  posJoueur = {1, 0};
+  monde.posJoueur = {1, 0};
 
   // Cherche un passage ouvert sur l'avant-dernière ligne pour percer la sortie
   for (size_t col = nbColonnes - 2; col >= 1; --col) {
-    if (labyrinthe[nbLignes - 2][col] == kVide) {
-      labyrinthe[nbLignes - 1][col] = kDrapeau;
+    if (monde.labyrinthe[nbLignes - 2][col] == kVide) {
+      monde.labyrinthe[nbLignes - 1][col] = kDrapeau;
 
-      posDrapeau = {col, nbLignes - 1};
+      monde.posDrapeau = {col, nbLignes - 1};
       break;
     }
   }
 
-  precalculMurs(labyrinthe, murs);
+  precalculMurs(monde);
 }

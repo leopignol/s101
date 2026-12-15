@@ -9,26 +9,24 @@
 using namespace std;
 
 int main(int argc, char *argv[]) {
-  matrice_t labyrinthe;
-  matrice_t murs;
-  Position2D posJoueur;
-  Position2D posDrapeau;
-  ushort nbCoups = 0;
+  Monde monde;
+
+  string joueur = "";
 
   if (argc > 1)
-    initJeuFichier(argv[1], labyrinthe, murs, posJoueur, posDrapeau);
+    initJeuFichier(argv[1], monde);
   else
-    initMatrice(labyrinthe, murs, posJoueur, posDrapeau);
+    initMatrice(monde);
 
-  if (labyrinthe.size() == 0 || murs.size() == 0) {
+  if (monde.labyrinthe.size() == 0 || monde.murs.size() == 0) {
     cerr << "Labyrinthe invalide\u0020!" << endl;
     exit(1);
   }
 
-  cout << "Création d'une matrice " << labyrinthe.size() << "x" << labyrinthe[0].size() << "." << endl;
+  cout << "Création d'une matrice " << monde.labyrinthe.size() << "x" << monde.labyrinthe[0].size() << "." << endl;
   cout << "Appuyez sur n'importe quelle touche pour continuer." << endl;
 
-  ppal(labyrinthe, murs, posJoueur, posDrapeau, nbCoups);
+  ppal(monde);
 
   return 0;
 }

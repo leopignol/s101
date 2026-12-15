@@ -13,37 +13,43 @@ void viderEcran() { cout << "\033[H\033[2J"; }
 void couleurFg(uint8_t code) { cout << "\033[" << (unsigned)code << "m"; }
 void couleurBg(uint8_t code) { cout << "\033[" << (unsigned)code + (code == kReset ? 0 : 10) << "m"; }
 
-void afficherMatrice(const matrice_t &matrice, const matrice_t &matriceDirection) {
-  for (size_t i = 0; i < matrice.size(); ++i) {
-    const ligne_t &ligne = matrice[i];
+void afficherMatrice(const Monde &monde) {
+  for (size_t i = 0; i < monde.labyrinthe.size(); ++i) {
+    const ligne_t &ligne = monde.labyrinthe[i];
     for (size_t j = 0; j < ligne.size(); ++j) {
       const char &cellule = ligne[j];
+      if (couleurs.contains(cellule))
+        couleurFg(couleurs.at(cellule));
+
       switch (cellule) {
       case kMur: {
-        couleurFg(kMagenta);
-
         string mur;
-        char direction = matriceDirection[i][j];
+        char direction = monde.murs[i][j];
         if (direction < 0b0001 || direction > 0b1111)
-          exit(48);
+          exit(1);
 
-        cout << kDirections.at(direction);
+        if (monde.brouillard[i][j])
+          cout << ' ';
+        else
+          cout << kDirections.at(direction);
 
-        couleurFg(kReset);
         break;
       }
       case kJoueur:
-        cout << "\u263A";
+        couleurFg(monde.parametres.couleurJoueur);
+        cout << monde.parametres.joueur;
         break;
       default:
         cout << cellule;
       }
+
+      couleurFg(kReset);
     }
     cout << endl;
   }
 }
 
-void afficherJeu(const matrice_t &matrice, const matrice_t &matriceDirection) {
+void afficherJeu(const Monde &monde) {
   viderEcran();
 
   cout << "Capture du drapeau" << endl;
@@ -55,5 +61,5 @@ void afficherJeu(const matrice_t &matrice, const matrice_t &matriceDirection) {
   cout << "Abandonnez avec '!'" << endl;
   cout << endl;
 
-  afficherMatrice(matrice, matriceDirection);
+  afficherMatrice(monde);
 }
