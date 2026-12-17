@@ -12,6 +12,7 @@ QMAKE_CXXFLAGS += -Wall -Wextra -pedantic
 
 SOURCES += $$files(src/*.cpp)
 HEADERS += $$files(src/*.h)
+HEADERS += $$files(src/*.hpp)
 
 oracle_files.files = $$PWD/template.yaml
 oracle_files.path = $$OUT_PWD

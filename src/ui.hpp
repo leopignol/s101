@@ -1,8 +1,8 @@
 #ifndef UI_H
 #define UI_H
+#include "types.h"
 #include <functional>
 #include <string>
-#include "types.h"
 #include <vector>
 
 namespace BoxChars {
@@ -33,14 +33,17 @@ namespace BoxChars {
 
 } // namespace BoxChars
 
-void afficher_ligne_horizontal(size_t longueur, const std::string &remplissage,
-                               const std::string &debut = "", const std::string &fin = "");
+template <typename CharLike>
+void afficher_ligne_horizontal(size_t longueur, const CharLike &remplissage, const CharLike &debut = "",
+                               const CharLike &fin = "");
 
 void afficher_titre(const std::string &titre, size_t longueur);
 
 class Bouton {
 public:
   static const size_t HAUTEUR;
+  bool selectionne = false;
+
 private:
   std::string text;
   std::function<void()> action;
@@ -48,22 +51,41 @@ private:
 public:
   Bouton(std::string text, std::function<void()> action) : text(text), action(action) {}
 
-  void afficher_ligne(size_t ligne, Taille2D &taille) const;
+  void afficher_ligne(size_t ligne, size_t largeur) const;
+
+private:
+  void afficher_haut(size_t largeur) const;
+  void afficher_centre(size_t largeur) const;
+  void afficher_bas(size_t largeur) const;
 };
 
 class Menu {
 private:
   std::string titre;
   std::vector<Bouton> boutons;
+  Bouton *bouton_actuel = NULL;
 
 public:
   Menu(std::string titre) : titre(titre) {}
 
-  void ajouter_bouton(const Bouton &boutton);
+  void ajouter_bouton(Bouton &boutton);
 
-  Menu &operator<<(const Bouton &bouton);
+  Menu &operator<<(Bouton &bouton);
 
-  void afficher(Taille2D taille) const;
+  void tick(char action);
+
+  void boucle();
+
+private:
+  void suivant();
+
+  void precedant();
+
+  void selectionner(Bouton &bouton);
+
+  void afficher(Taille2D &taille) const;
+
+  void afficher_boutons(Taille2D &taille) const;
 };
 
 Taille2D tailleTerminal();

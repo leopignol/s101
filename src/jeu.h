@@ -5,7 +5,7 @@
 
 #include <sys/types.h>
 
-char getch();
+char getch(); // Faudrais faire un fichier exprès pour gérer les input... enfin je pense. Pour le moment j'utilise jeu.h dans ui.cpp (ce qui est pas très propre)
 
 void initJeuFichier(char *fichier, Monde &monde);
 

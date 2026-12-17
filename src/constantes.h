@@ -24,6 +24,7 @@ constexpr char kHaut   = 'z';
 constexpr char kDroite = 'd';
 constexpr char kBas    = 's';
 constexpr char kGauche = 'q';
+constexpr char kValider = '\n'; //<    <!> pas testé <!>
 
 const std::unordered_map<uint8_t, const std::string_view> kDirections = {
     // Ordre: HAUT-BAS-GAUCHE-DROITE
