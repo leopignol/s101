@@ -4,7 +4,6 @@
 #include "types.h"
 #include "ui.h"
 
-#include <cmath>
 #include <sys/ioctl.h>
 #include <sys/types.h>
 #include <termios.h>
@@ -12,6 +11,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -105,7 +106,7 @@ void initJeuFichier(char *fichier, Monde &monde) {
 
   std::ifstream entree(fichier);
   if (!entree.is_open()) {
-    cerr << "Le fichier \"" << fichier << "\" n'existe pas\u0020!" << endl;
+    cerr << "Le fichier \"" << fichier << "\" n'existe pas !" << endl;
     exit(1);
   }
 
@@ -115,11 +116,11 @@ void initJeuFichier(char *fichier, Monde &monde) {
 
   string ligne;
   while (getline(entree, ligne))
-    parseLigneFichier(ligne, nbLignes, nbColonnes, monde.posJoueur, monde.posDrapeau, matriceStr, checkJoueur,
+    parseLigneFichier(ligne, nbLignes, nbColonnes, monde.joueur1.position, monde.posDrapeau, matriceStr, checkJoueur,
                       checkDrapeau, checkGrille);
 
   if (matriceStr.size() == 0 || matriceStr.size() != nbLignes || matriceStr[0].size() != nbColonnes) {
-    cerr << "Matrice invalide\u0020!" << endl;
+    cerr << "Matrice invalide !" << endl;
     exit(1);
   }
 
@@ -131,8 +132,8 @@ void initJeuFichier(char *fichier, Monde &monde) {
       monde.labyrinthe[i][j] = ligne[j];
   }
 
-  monde.labyrinthe[monde.posJoueur.ordonnee][monde.posJoueur.abscisse]   = kJoueur;
-  monde.labyrinthe[monde.posDrapeau.ordonnee][monde.posDrapeau.abscisse] = kDrapeau;
+  monde.labyrinthe[monde.joueur1.position.ordonnee][monde.joueur1.position.abscisse] = kJoueur;
+  monde.labyrinthe[monde.posDrapeau.ordonnee][monde.posDrapeau.abscisse]             = kDrapeau;
 
   // precalculMurs(labyrinthe, murs);
 
@@ -172,101 +173,112 @@ void initMatrice(Monde &monde) {
   genererLabyrinthe(monde, nbLignes, nbColonnes);
 }
 
-void coupJeton(matrice_t &matrice, char direction, Position2D &position, ushort &nbCoups) {
+void mouvement(Monde &monde, const char &direction) {
   char jeton;
 
+  Position2D &position = monde.joueur1.position;
+  if (tolower(direction) == k1Haut || tolower(direction) == k1Bas || tolower(direction) == k1Gauche ||
+      tolower(direction) == k1Droite)
+    position = monde.joueur1.position;
+  else if (tolower(direction) == k2Haut || tolower(direction) == k2Bas || tolower(direction) == k2Gauche ||
+           tolower(direction) == k2Droite)
+    position = monde.joueur2.position;
+  else
+    return;
+
   switch (tolower(direction)) {
-  case kHaut:
+  case k1Haut:
+  case k2Haut:
     if (position.ordonnee == 0) {
       cout << '\a';
       return;
     }
-    if (matrice[position.ordonnee - 1][position.abscisse] == kMur) {
+    if (monde.labyrinthe[position.ordonnee - 1][position.abscisse] == kMur) {
       cout << '\a';
       return;
     }
 
-    jeton                                             = matrice[position.ordonnee][position.abscisse];
-    matrice[position.ordonnee][position.abscisse]     = kVide;
-    matrice[position.ordonnee - 1][position.abscisse] = jeton;
+    jeton = monde.labyrinthe[position.ordonnee][position.abscisse];
+
+    monde.labyrinthe[position.ordonnee][position.abscisse]     = kVide;
+    monde.labyrinthe[position.ordonnee - 1][position.abscisse] = jeton;
     --position.ordonnee;
 
     break;
 
-  case kBas:
-    if (position.ordonnee == matrice.size() - 1) {
+  case k1Bas:
+  case k2Bas:
+    if (position.ordonnee == monde.labyrinthe.size() - 1) {
       cout << '\a';
       return;
     }
-    if (matrice[position.ordonnee + 1][position.abscisse] == kMur) {
+    if (monde.labyrinthe[position.ordonnee + 1][position.abscisse] == kMur) {
       cout << '\a';
       return;
     }
 
-    jeton                                             = matrice[position.ordonnee][position.abscisse];
-    matrice[position.ordonnee][position.abscisse]     = kVide;
-    matrice[position.ordonnee + 1][position.abscisse] = jeton;
+    jeton = monde.labyrinthe[position.ordonnee][position.abscisse];
+
+    monde.labyrinthe[position.ordonnee][position.abscisse]     = kVide;
+    monde.labyrinthe[position.ordonnee + 1][position.abscisse] = jeton;
     ++position.ordonnee;
 
     break;
 
-  case kGauche:
+  case k1Gauche:
+  case k2Gauche:
     if (position.abscisse == 0) {
       cout << '\a';
       return;
     }
-    if (matrice[position.ordonnee][position.abscisse - 1] == kMur) {
+    if (monde.labyrinthe[position.ordonnee][position.abscisse - 1] == kMur) {
       cout << '\a';
       return;
     }
 
-    jeton                                             = matrice[position.ordonnee][position.abscisse];
-    matrice[position.ordonnee][position.abscisse]     = kVide;
-    matrice[position.ordonnee][position.abscisse - 1] = jeton;
+    jeton = monde.labyrinthe[position.ordonnee][position.abscisse];
+
+    monde.labyrinthe[position.ordonnee][position.abscisse]     = kVide;
+    monde.labyrinthe[position.ordonnee][position.abscisse - 1] = jeton;
     --position.abscisse;
 
     break;
 
-  case kDroite:
-    if (position.abscisse == matrice[0].size() - 1) {
+  case k1Droite:
+  case k2Droite:
+    if (position.abscisse == monde.labyrinthe[0].size() - 1) {
       cout << '\a';
       return;
     }
-    if (matrice[position.ordonnee][position.abscisse + 1] == kMur) {
+    if (monde.labyrinthe[position.ordonnee][position.abscisse + 1] == kMur) {
       cout << '\a';
       return;
     }
 
-    jeton                                             = matrice[position.ordonnee][position.abscisse];
-    matrice[position.ordonnee][position.abscisse]     = kVide;
-    matrice[position.ordonnee][position.abscisse + 1] = jeton;
+    jeton = monde.labyrinthe[position.ordonnee][position.abscisse];
+
+    monde.labyrinthe[position.ordonnee][position.abscisse]     = kVide;
+    monde.labyrinthe[position.ordonnee][position.abscisse + 1] = jeton;
     ++position.abscisse;
 
     break;
-
-  default:
-    return;
   }
+}
 
-  ++nbCoups;
+bool dansCercle(Position2D a, Position2D b, size_t max) {
+  size_t abscisse = (a.abscisse > b.abscisse) ? (a.abscisse - b.abscisse) : (b.abscisse - a.abscisse);
+  size_t ordonnee = (a.ordonnee > b.ordonnee) ? (a.ordonnee - b.ordonnee) : (b.ordonnee - a.ordonnee);
+  double distance = sqrt(pow((double)abscisse, 2) + pow((double)ordonnee, 2));
+
+  return distance <= max;
 }
 
 void avancerBrouillard(Monde &monde) {
   for (size_t i = 0; i < monde.brouillard.size(); ++i) {
     for (size_t j = 0; j < monde.brouillard[i].size(); ++j) {
-      size_t abscisseJoueur =
-          (monde.posJoueur.abscisse > j) ? (monde.posJoueur.abscisse - j) : (j - monde.posJoueur.abscisse);
-      size_t ordonneeJoueur =
-          (monde.posJoueur.ordonnee > i) ? (monde.posJoueur.ordonnee - i) : (i - monde.posJoueur.ordonnee);
-      double distanceJoueur = sqrt(pow((double)abscisseJoueur, 2) + pow((double)ordonneeJoueur, 2));
-
-      size_t abscisseDrapeau =
-          (monde.posDrapeau.abscisse > j) ? (monde.posDrapeau.abscisse - j) : (j - monde.posDrapeau.abscisse);
-      size_t ordonneeDrapeau =
-          (monde.posDrapeau.ordonnee > i) ? (monde.posDrapeau.ordonnee - i) : (i - monde.posDrapeau.ordonnee);
-      double distanceDrapeau = sqrt(pow((double)abscisseDrapeau, 2) + pow((double)ordonneeDrapeau, 2));
-
-      if (distanceJoueur <= monde.parametres.fogOfWar || distanceDrapeau <= monde.parametres.fogOfWar)
+      if (dansCercle(monde.joueur1.position, {j, i}, monde.parametres.rayon) ||
+          (monde.deuxJoueurs && dansCercle(monde.joueur2.position, {j, i}, monde.parametres.rayon)) ||
+          dansCercle(monde.posDrapeau, {j, i}, monde.parametres.rayon))
         monde.brouillard[i][j] = false;
     }
   }
@@ -274,8 +286,6 @@ void avancerBrouillard(Monde &monde) {
 
 void ppal(Monde &monde) {
   monde.brouillard.assign(monde.labyrinthe.size(), vector<bool>(monde.labyrinthe[0].size(), true));
-  ushort nbCoups;
-  getch();
   avancerBrouillard(monde);
   afficherJeu(monde);
 
@@ -284,17 +294,29 @@ void ppal(Monde &monde) {
     action = getch();
 
     if (action == '!') {
-      cout << "Dommage\u0020! Vous avez abandonné après " << nbCoups << " coups." << endl;
+      if (monde.deuxJoueurs)
+        cout << "Dommage ! Vous avez abandonné après " << monde.joueur1.nbCoups << " coups du joueur 1 et "
+             << monde.joueur2.nbCoups << " du joueur 2." << endl;
+      else
+        cout << "Dommage ! Vous avez abandonné après " << monde.joueur1.nbCoups << " coups." << endl;
       break;
     }
 
-    coupJeton(monde.labyrinthe, action, monde.posJoueur, nbCoups);
+    mouvement(monde, action);
     avancerBrouillard(monde);
     afficherJeu(monde);
 
-    if (monde.posJoueur.abscisse == monde.posDrapeau.abscisse &&
-        monde.posJoueur.ordonnee == monde.posDrapeau.ordonnee) {
-      cout << "Bravo\u0020! Vous avez gagné après " << nbCoups << " coups." << endl;
+    if (monde.joueur1.position.abscisse == monde.posDrapeau.abscisse &&
+        monde.joueur1.position.ordonnee == monde.posDrapeau.ordonnee) {
+      if (monde.deuxJoueurs)
+        cout << "Bravo ! Le joueur 1 a gagné après " << monde.joueur1.nbCoups << " coups." << endl;
+      else
+        cout << "Bravo ! Vous avez gagné après " << monde.joueur1.nbCoups << " coups." << endl;
+      break;
+    }
+    if (monde.joueur2.position.abscisse == monde.posDrapeau.abscisse &&
+        monde.joueur2.position.ordonnee == monde.posDrapeau.ordonnee) {
+      cout << "Bravo ! Le joueur 2 a gagné après " << monde.joueur2.nbCoups << " coups." << endl;
       break;
     }
   }

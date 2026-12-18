@@ -3,6 +3,7 @@
 
 #include "constantes.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -20,21 +21,31 @@ struct Taille2D {
   size_t hauteur;
 };
 
-enum class TypeJeu { NORMAL, FOG_OF_WAR, FOR_OF_WAR_AMNESIQUE };
+enum class TypeJeu { NORMAL, FOG_OF_WAR, AVEUGLE };
 
 struct Parametres {
-  TypeJeu typeJeu       = TypeJeu::NORMAL;
+  TypeJeu typeJeu       = TypeJeu::FOG_OF_WAR;
   std::string joueur    = "\u263A";
   uint8_t couleurJoueur = kRouge;
-  size_t fogOfWar       = 5;
+  size_t rayon          = 5;
+};
+
+struct Joueur {
+  uint8_t id;
+  Position2D position;
+  ushort nbCoups = 0;
 };
 
 struct Monde {
   matrice_t labyrinthe;
   matrice_t murs;
   matrice_bool_t brouillard;
-  Position2D posJoueur;
+
+  bool deuxJoueurs = true;
+
   Position2D posDrapeau;
+  Joueur joueur1;
+  Joueur joueur2;
 
   Parametres parametres;
 };

@@ -20,10 +20,15 @@ constexpr uint8_t kBleu    = 34;
 constexpr uint8_t kMagenta = 35;
 constexpr uint8_t kCyan    = 36;
 
-constexpr char kHaut   = 'z';
-constexpr char kDroite = 'd';
-constexpr char kBas    = 's';
-constexpr char kGauche = 'q';
+constexpr char k1Haut   = 'z';
+constexpr char k1Droite = 'd';
+constexpr char k1Bas    = 's';
+constexpr char k1Gauche = 'q';
+
+constexpr char k2Haut   = 'i';
+constexpr char k2Droite = 'l';
+constexpr char k2Bas    = 'k';
+constexpr char k2Gauche = 'j';
 
 const std::unordered_map<uint8_t, const std::string_view> kDirections = {
     // Ordre: HAUT-BAS-GAUCHE-DROITE

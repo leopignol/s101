@@ -28,10 +28,24 @@ void afficherMatrice(const Monde &monde) {
         if (direction < 0b0001 || direction > 0b1111)
           exit(1);
 
-        if (monde.brouillard[i][j])
-          cout << ' ';
-        else
+        switch (monde.parametres.typeJeu) {
+        case TypeJeu::NORMAL:
           cout << kDirections.at(direction);
+          break;
+        case TypeJeu::FOG_OF_WAR:
+          if (monde.brouillard[i][j])
+            cout << ' ';
+          else
+            cout << kDirections.at(direction);
+          break;
+        case TypeJeu::AVEUGLE:
+          if (dansCercle(monde.joueur1.position, {j, i}, monde.parametres.rayon) ||
+              (monde.deuxJoueurs && dansCercle(monde.joueur2.position, {j, i}, monde.parametres.rayon)))
+            cout << kDirections.at(direction);
+          else
+            cout << ' ';
+          break;
+        }
 
         break;
       }
@@ -54,10 +68,10 @@ void afficherJeu(const Monde &monde) {
 
   cout << "Capture du drapeau" << endl;
   cout << "Pour se déplacer:" << endl;
-  cout << "  Haut:   " << kHaut << endl;
-  cout << "  Bas:    " << kBas << endl;
-  cout << "  Gauche: " << kGauche << endl;
-  cout << "  Droite: " << kDroite << endl;
+  cout << "  Haut:   " << k1Haut << endl;
+  cout << "  Bas:    " << k1Bas << endl;
+  cout << "  Gauche: " << k1Gauche << endl;
+  cout << "  Droite: " << k1Droite << endl;
   cout << "Abandonnez avec '!'" << endl;
   cout << endl;
 

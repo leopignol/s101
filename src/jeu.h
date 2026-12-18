@@ -14,7 +14,9 @@ void initMatrice(Monde &monde);
 void couleurFg(uint8_t code);
 void couleurBg(uint8_t code);
 
-void coupJeton(matrice_t &matrix, char direction, Position2D &position, ushort &moveCount);
+void mouvement(Monde &monde, char direction);
+
+bool dansCercle(Position2D a, Position2D b, size_t max);
 
 void ppal(Monde &monde);
 
