@@ -1,3 +1,4 @@
+#include "constantes.h"
 #include "jeu.h"
 #include "types.h"
 
@@ -10,8 +11,6 @@ using namespace std;
 
 int main(int argc, char *argv[]) {
   Monde monde;
-
-  string joueur = "";
 
   if (argc > 1)
     initJeuFichier(argv[1], monde);
@@ -36,10 +35,26 @@ int main(int argc, char *argv[]) {
     cout << "Aveugle (rayon: " << monde.parametres.rayon << ")." << endl;
     break;
   }
-  if (monde.deuxJoueurs)
+  if (monde.deuxJoueurs) {
     cout << "Deux joueurs." << endl;
-  else
-    cout << "Un joueur." << endl;
+    cout << "Joueur 1: ";
+    couleurFg(monde.parametres.couleurJoueur1);
+    cout << monde.parametres.joueur1;
+    couleurFg(kReset);
+    cout << endl;
+    cout << "Joueur 2: ";
+    couleurFg(monde.parametres.couleurJoueur2);
+    cout << monde.parametres.joueur2;
+    couleurFg(kReset);
+    cout << endl;
+  } else {
+    cout << "1 joueur.";
+    cout << "Joueur: ";
+    couleurFg(monde.parametres.couleurJoueur1);
+    cout << monde.parametres.joueur1;
+    couleurFg(kReset);
+    cout << endl;
+  }
 
   cout << "Appuyez sur n'importe quelle touche pour continuer." << endl;
   getch();

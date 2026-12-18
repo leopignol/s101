@@ -4,6 +4,7 @@
 #include "constantes.h"
 
 #include <cstdint>
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,8 @@ typedef std::vector<std::vector<bool>> matrice_bool_t;
 struct Position2D {
   size_t abscisse;
   size_t ordonnee;
+
+  bool operator==(const Position2D &) const = default;
 };
 
 struct Taille2D {
@@ -23,17 +26,16 @@ struct Taille2D {
 
 enum class TypeJeu { NORMAL, FOG_OF_WAR, AVEUGLE };
 
-struct Parametres {
-  TypeJeu typeJeu       = TypeJeu::FOG_OF_WAR;
-  std::string joueur    = "\u263A";
-  uint8_t couleurJoueur = kRouge;
-  size_t rayon          = 5;
-};
+enum class Cycle { JOUR, NUIT };
 
-struct Joueur {
-  uint8_t id;
-  Position2D position;
-  ushort nbCoups = 0;
+struct Parametres {
+  TypeJeu typeJeu        = TypeJeu::NORMAL;
+  std::string joueur1    = "\u263A";
+  std::string joueur2    = "\u263A";
+  uint8_t couleurJoueur1 = kRouge;
+  uint8_t couleurJoueur2 = kBleu;
+  size_t rayon           = 5;
+  uint8_t dureeCycle     = 25;
 };
 
 struct Monde {
@@ -43,9 +45,11 @@ struct Monde {
 
   bool deuxJoueurs = true;
 
-  Position2D posDrapeau;
-  Joueur joueur1;
-  Joueur joueur2;
+  Position2D drapeau;
+  Position2D joueur1;
+  Position2D joueur2;
+  Cycle cycle    = Cycle::JOUR;
+  ushort nbCoups = 0;
 
   Parametres parametres;
 };

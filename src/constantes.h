@@ -19,6 +19,7 @@ constexpr uint8_t kJaune   = 33;
 constexpr uint8_t kBleu    = 34;
 constexpr uint8_t kMagenta = 35;
 constexpr uint8_t kCyan    = 36;
+constexpr uint8_t kWhite   = 37;
 
 constexpr char k1Haut   = 'z';
 constexpr char k1Droite = 'd';

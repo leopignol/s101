@@ -14,6 +14,14 @@ void couleurFg(uint8_t code) { cout << "\033[" << (unsigned)code << "m"; }
 void couleurBg(uint8_t code) { cout << "\033[" << (unsigned)code + (code == kReset ? 0 : 10) << "m"; }
 
 void afficherMatrice(const Monde &monde) {
+  switch (monde.cycle) {
+  case Cycle::JOUR:
+    couleurBg(kWhite);
+    break;
+  case Cycle::NUIT:
+    couleurBg(kNoir);
+    break;
+  }
   for (size_t i = 0; i < monde.labyrinthe.size(); ++i) {
     const ligne_t &ligne = monde.labyrinthe[i];
     for (size_t j = 0; j < ligne.size(); ++j) {
@@ -39,8 +47,8 @@ void afficherMatrice(const Monde &monde) {
             cout << kDirections.at(direction);
           break;
         case TypeJeu::AVEUGLE:
-          if (dansCercle(monde.joueur1.position, {j, i}, monde.parametres.rayon) ||
-              (monde.deuxJoueurs && dansCercle(monde.joueur2.position, {j, i}, monde.parametres.rayon)))
+          if (dansCercle(monde.joueur1, {j, i}, monde.parametres.rayon) ||
+              (monde.deuxJoueurs && dansCercle(monde.joueur2, {j, i}, monde.parametres.rayon)))
             cout << kDirections.at(direction);
           else
             cout << ' ';
@@ -50,17 +58,30 @@ void afficherMatrice(const Monde &monde) {
         break;
       }
       case kJoueur:
-        couleurFg(monde.parametres.couleurJoueur);
-        cout << monde.parametres.joueur;
+        if (Position2D{j, i} == monde.joueur1) {
+          couleurFg(monde.parametres.couleurJoueur1);
+          cout << monde.parametres.joueur1;
+        } else if (Position2D{j, i} == monde.joueur2) {
+          couleurFg(monde.parametres.couleurJoueur2);
+          cout << monde.parametres.joueur2;
+        }
         break;
       default:
         cout << cellule;
       }
 
-      couleurFg(kReset);
+      switch (monde.cycle) {
+      case Cycle::JOUR:
+        couleurBg(kWhite);
+        break;
+      case Cycle::NUIT:
+        couleurBg(kNoir);
+        break;
+      }
     }
     cout << endl;
   }
+  couleurBg(kReset);
 }
 
 void afficherJeu(const Monde &monde) {
@@ -68,10 +89,10 @@ void afficherJeu(const Monde &monde) {
 
   cout << "Capture du drapeau" << endl;
   cout << "Pour se déplacer:" << endl;
-  cout << "  Haut:   " << k1Haut << endl;
-  cout << "  Bas:    " << k1Bas << endl;
-  cout << "  Gauche: " << k1Gauche << endl;
-  cout << "  Droite: " << k1Droite << endl;
+  cout << "  Haut:   " << k1Haut << (monde.deuxJoueurs ? " | " + std::string(1, k2Haut) : "") << endl;
+  cout << "  Bas:    " << k1Bas << (monde.deuxJoueurs ? " | " + std::string(1, k2Bas) : "") << endl;
+  cout << "  Gauche: " << k1Gauche << (monde.deuxJoueurs ? " | " + std::string(1, k2Gauche) : "") << endl;
+  cout << "  Droite: " << k1Droite << (monde.deuxJoueurs ? " | " + std::string(1, k2Droite) : "") << endl;
   cout << "Abandonnez avec '!'" << endl;
   cout << endl;
 

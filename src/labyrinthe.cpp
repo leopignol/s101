@@ -101,11 +101,11 @@ void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
 
   // 4. Placer l'entrée (E) en haut et la sortie (S) en bas
   monde.labyrinthe[0][1] = kJoueur;
-  monde.joueur1.position = {1, 0};
+  monde.joueur1          = {1, 0};
 
   if (monde.deuxJoueurs) {
     monde.labyrinthe[1][1] = kJoueur;
-    monde.joueur2.position = {1, 1};
+    monde.joueur2          = {1, 1};
   }
 
   // Cherche un passage ouvert sur l'avant-dernière ligne pour percer la sortie
@@ -113,7 +113,7 @@ void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
     if (monde.labyrinthe[nbLignes - 2][col] == kVide) {
       monde.labyrinthe[nbLignes - 1][col] = kDrapeau;
 
-      monde.posDrapeau = {col, nbLignes - 1};
+      monde.drapeau = {col, nbLignes - 1};
       break;
     }
   }
