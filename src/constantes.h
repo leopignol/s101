@@ -30,6 +30,8 @@ constexpr char k2Droite = 'l';
 constexpr char k2Bas    = 'k';
 constexpr char k2Gauche = 'j';
 
+constexpr char kValider = '\n'; //<    <!> pas testé <!>
+
 const std::unordered_map<uint8_t, const std::string_view> kDirections = {
     // Ordre: HAUT-BAS-GAUCHE-DROITE
     {0b0001, "\u2579"}, {0b0010, "\u257B"}, {0b0011, "\u2503"}, {0b0100, "\u2578"}, {0b0101, "\u251B"},
