@@ -1,6 +1,5 @@
 #include "ui.hpp"
 #include "constantes.h"
-#include "jeu.h"
 #include <iostream>
 #include <sys/ioctl.h>
 #include <termios.h>
@@ -14,9 +13,16 @@ Taille2D tailleTerminal() {
   return {(size_t)terminal.ws_col, (size_t)terminal.ws_row};
 }
 
-template <typename CharLike>
-void afficher_ligne_horizontal(size_t longueur, const CharLike &remplissage, const CharLike &debut,
-                               const CharLike &fin) {
+void afficher_ligne_horizontal(size_t longueur, const std::string_view &remplissage, const std::string_view &debut = "",
+                               const std::string_view &fin = "") {
+  cout << debut;
+  for (size_t idx = 0; idx < longueur; ++idx)
+    cout << remplissage;
+  cout << fin;
+}
+
+void afficher_ligne_horizontal(size_t longueur, const char &remplissage, const char &debut = ' ',
+                               const char &fin = ' ') {
   cout << debut;
   for (size_t idx = 0; idx < longueur; ++idx)
     cout << remplissage;
@@ -50,13 +56,12 @@ void Bouton::afficher_ligne(size_t ligne, size_t largeur) const {
 }
 
 void Bouton::afficher_haut(size_t largeur) const {
-  if (selectionne){
+  if (selectionne) {
     cout << BoxChars::kCoinRondGaucheHaut << BoxChars::kCoinDroiteHaut << BoxChars::kCoinGaucheHaut;
     afficher_ligne_horizontal(largeur - 6, BoxChars::kLigneHorizontal);
     cout << BoxChars::kCoinRondDroiteHaut << BoxChars::kCoinGaucheHaut << BoxChars::kCoinDroiteHaut;
-  
-  }
-  else {
+
+  } else {
     cout << kVide << BoxChars::kCoinGaucheHaut << BoxChars::kSeparateurHorizontalHaut;
     afficher_ligne_horizontal(largeur - 6, BoxChars::kLigneHorizontal);
     cout << BoxChars::kSeparateurHorizontalHaut << BoxChars::kCoinRondDroiteHaut << kVide;
@@ -64,39 +69,39 @@ void Bouton::afficher_haut(size_t largeur) const {
 }
 
 void Bouton::afficher_centre(size_t largeur) const {
-  size_t remplissage = largeur - text.size();
+  size_t remplissage        = largeur - text.size();
   size_t remplissage_gauche = remplissage / 2;
   if (selectionne) {
-    cout << BoxChars::kLigneVertical << BoxChars::kSeparateurVerticalDoubleDroite << BoxChars::kSeparateurVerticalDoubleGauche;
-    afficher_ligne_horizontal(remplissage_gauche, kVide); 
-    cout << text; 
+    cout << BoxChars::kLigneVertical << BoxChars::kSeparateurVerticalDoubleDroite
+         << BoxChars::kSeparateurVerticalDoubleGauche;
+    afficher_ligne_horizontal(remplissage_gauche, kVide);
+    cout << text;
     afficher_ligne_horizontal(remplissage - remplissage_gauche, kVide);
-    cout << BoxChars::kLigneVertical << BoxChars::kSeparateurVerticalDoubleGauche << BoxChars::kSeparateurVerticalDoubleDroite;
-  }
-  else {
+    cout << BoxChars::kLigneVertical << BoxChars::kSeparateurVerticalDoubleGauche
+         << BoxChars::kSeparateurVerticalDoubleDroite;
+  } else {
     cout << kVide << BoxChars::kLigneVertical << BoxChars::kLigneVertical;
-    afficher_ligne_horizontal(remplissage_gauche, kVide); 
-    cout << text; 
+    afficher_ligne_horizontal(remplissage_gauche, kVide);
+    cout << text;
     afficher_ligne_horizontal(remplissage - remplissage_gauche, kVide);
     cout << BoxChars::kLigneVertical << BoxChars::kLigneVertical << kVide;
   }
 }
 
 void Bouton::afficher_bas(size_t largeur) const {
-  if (selectionne){
+  if (selectionne) {
     cout << BoxChars::kCoinRondGaucheBas << BoxChars::kCoinDroiteBas << BoxChars::kCoinGaucheBas;
     afficher_ligne_horizontal(largeur - 6, BoxChars::kLigneHorizontal);
     cout << BoxChars::kCoinRondDroiteBas << BoxChars::kCoinGaucheBas << BoxChars::kCoinDroiteBas;
-  }
-  else {
+  } else {
     cout << kVide << BoxChars::kCoinGaucheBas << BoxChars::kSeparateurHorizontalBas;
     afficher_ligne_horizontal(largeur - 6, BoxChars::kLigneHorizontal);
     cout << BoxChars::kSeparateurHorizontalBas << BoxChars::kCoinDroiteBas << kVide;
   }
 }
 
-void Menu::ajouter_bouton(Bouton &bouton) { 
-  boutons.push_back(bouton); 
+void Menu::ajouter_bouton(Bouton &bouton) {
+  boutons.push_back(bouton);
   selectionner(bouton);
 }
 
@@ -118,7 +123,7 @@ void Menu::afficher_boutons(Taille2D &taille) const {
 
 void Menu::selectionner(Bouton &bouton) {
   bouton.selectionne = true;
-  if (bouton_actuel != NULL) 
+  if (bouton_actuel != NULL)
     bouton_actuel->selectionne = false;
   bouton_actuel = &bouton;
 }
@@ -145,7 +150,8 @@ void Menu::precedant() {
 void Menu::tick(char action) {
   Taille2D taille = tailleTerminal();
   afficher(taille);
-  if (action == kHaut) suivant();
-  if (action == kBas ) precedant();
-
+  if (action == k1Haut)
+    suivant();
+  if (action == k1Bas)
+    precedant();
 }

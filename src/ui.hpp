@@ -3,6 +3,7 @@
 #include "types.h"
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace BoxChars {
@@ -33,9 +34,8 @@ namespace BoxChars {
 
 } // namespace BoxChars
 
-template <typename CharLike>
-void afficher_ligne_horizontal(size_t longueur, const CharLike &remplissage, const CharLike &debut = "",
-                               const CharLike &fin = "");
+void afficher_ligne_horizontal(size_t longueur, const std::string_view &remplissage, const std::string_view &debut,
+                               const std::string_view &fin);
 
 void afficher_titre(const std::string &titre, size_t longueur);
 
