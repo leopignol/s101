@@ -297,7 +297,7 @@ void ppal(Monde &monde) {
 
     if (action == '!') {
       if (monde.deuxJoueurs)
-        cout << "Dommage ! Vous avez abandonné après " << monde.nbCoups << " totaux." << endl;
+        cout << "Dommage ! Vous avez abandonné après " << monde.nbCoups << " coups totaux." << endl;
       else
         cout << "Dommage ! Vous avez abandonné après " << monde.nbCoups << " coups." << endl;
       break;

@@ -31,7 +31,7 @@ enum class Cycle { JOUR, NUIT };
 struct Parametres {
   TypeJeu typeJeu        = TypeJeu::NORMAL;
   std::string joueur1    = "\u263A";
-  std::string joueur2    = "\u263A";
+  std::string joueur2    = "\u263B";
   uint8_t couleurJoueur1 = kRouge;
   uint8_t couleurJoueur2 = kBleu;
   size_t rayon           = 5;
@@ -45,11 +45,11 @@ struct Monde {
 
   bool deuxJoueurs = true;
 
+  ushort nbCoups = 0;
   Position2D drapeau;
   Position2D joueur1;
   Position2D joueur2;
-  Cycle cycle    = Cycle::JOUR;
-  ushort nbCoups = 0;
+  Cycle cycle = Cycle::JOUR;
 
   Parametres parametres;
 };

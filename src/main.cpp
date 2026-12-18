@@ -37,11 +37,13 @@ int main(int argc, char *argv[]) {
   }
   if (monde.deuxJoueurs) {
     cout << "Deux joueurs." << endl;
+
     cout << "Joueur 1: ";
     couleurFg(monde.parametres.couleurJoueur1);
     cout << monde.parametres.joueur1;
     couleurFg(kReset);
     cout << endl;
+
     cout << "Joueur 2: ";
     couleurFg(monde.parametres.couleurJoueur2);
     cout << monde.parametres.joueur2;
@@ -49,6 +51,7 @@ int main(int argc, char *argv[]) {
     cout << endl;
   } else {
     cout << "1 joueur.";
+
     cout << "Joueur: ";
     couleurFg(monde.parametres.couleurJoueur1);
     cout << monde.parametres.joueur1;
