@@ -201,9 +201,9 @@ void mouvement(Monde &monde, const char &direction) {
   switch (tolower(direction)) {
   case k1Haut:
   case k2Haut:
-    if (position->ordonnee == 0 || monde.labyrinthe[position->ordonnee - 1][position->abscisse] == kMur ||
-        monde.labyrinthe[position->ordonnee - 1][position->abscisse] == kJoueur) {
+    if (position->ordonnee == 0 || monde.labyrinthe[position->ordonnee - 1][position->abscisse] != kVide) {
       cout << '\a';
+      fflush(stdin);
       return;
     }
 
@@ -218,9 +218,9 @@ void mouvement(Monde &monde, const char &direction) {
   case k1Bas:
   case k2Bas:
     if (position->ordonnee == monde.labyrinthe.size() - 1 ||
-        monde.labyrinthe[position->ordonnee + 1][position->abscisse] == kMur ||
-        monde.labyrinthe[position->ordonnee + 1][position->abscisse] == kJoueur) {
+        monde.labyrinthe[position->ordonnee + 1][position->abscisse] != kVide) {
       cout << '\a';
+      fflush(stdin);
       return;
     }
 
@@ -234,9 +234,9 @@ void mouvement(Monde &monde, const char &direction) {
 
   case k1Gauche:
   case k2Gauche:
-    if (position->abscisse == 0 || monde.labyrinthe[position->ordonnee][position->abscisse - 1] == kMur ||
-        monde.labyrinthe[position->ordonnee][position->abscisse - 1] == kJoueur) {
+    if (position->abscisse == 0 || monde.labyrinthe[position->ordonnee][position->abscisse - 1] != kVide) {
       cout << '\a';
+      fflush(stdin);
       return;
     }
 
@@ -251,9 +251,9 @@ void mouvement(Monde &monde, const char &direction) {
   case k1Droite:
   case k2Droite:
     if (position->abscisse == monde.labyrinthe[0].size() - 1 ||
-        monde.labyrinthe[position->ordonnee][position->abscisse + 1] == kMur ||
-        monde.labyrinthe[position->ordonnee][position->abscisse + 1] == kJoueur) {
+        monde.labyrinthe[position->ordonnee][position->abscisse + 1] != kVide) {
       cout << '\a';
+      fflush(stdin);
       return;
     }
 
