@@ -488,13 +488,13 @@ void ppal(Monde &monde) {
 
     if (monde.joueur_1 == monde.drapeau) {
       if (monde.deux_joueurs)
-        cout << "Bravo ! Le joueur 1 a gagné après " << monde.nb_coups << " coups." << endl;
+        cout << "Bravo ! Le joueur 1 a gagné après " << monde.nb_coups << " coups totaux." << endl;
       else
         cout << "Bravo ! Vous avez gagné après " << monde.nb_coups << " coups." << endl;
       break;
     }
     if (monde.joueur_2 == monde.drapeau) {
-      cout << "Bravo ! Le joueur 2 a gagné après " << monde.nb_coups << " coups." << endl;
+      cout << "Bravo ! Le joueur 2 a gagné après " << monde.nb_coups << " coups totaux." << endl;
       break;
     }
   }
