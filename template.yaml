@@ -1,8 +1,10 @@
-nbLignes: 7
-nbColonnes: 11
+deux_joueurs: false
+nb_lignes: 7
+nb_colonnes: 11
 joueur:
   ordonnee: 1
   abscisse: 1
+  couleur: rouge
 drapeau:
   ordonnee: 5
   abscisse: 9
@@ -14,3 +16,8 @@ grille: |
   # ##### # #
   #       # #
   ###########
+parametres:
+  type_jeu: Fog of War
+  rayon: 7
+  duree_cycle: 35
+  force_ASCII: false

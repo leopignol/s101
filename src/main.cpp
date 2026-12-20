@@ -13,18 +13,18 @@ int main(int argc, char *argv[]) {
   Monde monde;
 
   if (argc > 1)
-    initJeuFichier(argv[1], monde);
+    init_jeu_fichier(argv[1], monde);
   else
-    initMatrice(monde);
+    init_matrice(monde);
 
-  if (monde.labyrinthe.size() == 0 || monde.murs.size() == 0) {
+  if (monde.labyrinthe.empty() || monde.murs.empty()) {
     cerr << "Labyrinthe invalide !" << endl;
     exit(1);
   }
 
   cout << "Création d'une matrice " << monde.labyrinthe.size() << "x" << monde.labyrinthe[0].size() << "." << endl;
   cout << "Mode: ";
-  switch (monde.parametres.typeJeu) {
+  switch (monde.parametres.type_jeu) {
   case TypeJeu::NORMAL:
     cout << "Normal." << endl;
     break;
@@ -35,29 +35,31 @@ int main(int argc, char *argv[]) {
     cout << "Aveugle (rayon: " << monde.parametres.rayon << ")." << endl;
     break;
   }
-  if (monde.deuxJoueurs) {
+  if (monde.deux_joueurs) {
     cout << "Deux joueurs." << endl;
 
     cout << "Joueur 1: ";
-    couleurFg(monde.parametres.couleurJoueur1);
-    cout << monde.parametres.joueur1;
-    couleurFg(kReset);
+    couleur_fg(monde.parametres.couleur_joueur_1);
+    cout << monde.parametres.joueur_1;
+    couleur_fg(kReset);
     cout << endl;
 
     cout << "Joueur 2: ";
-    couleurFg(monde.parametres.couleurJoueur2);
-    cout << monde.parametres.joueur2;
-    couleurFg(kReset);
+    couleur_fg(monde.parametres.couleur_joueur_2);
+    cout << monde.parametres.joueur_2;
+    couleur_fg(kReset);
     cout << endl;
   } else {
-    cout << "1 joueur.";
+    cout << "1 joueur." << endl;
 
     cout << "Joueur: ";
-    couleurFg(monde.parametres.couleurJoueur1);
-    cout << monde.parametres.joueur1;
-    couleurFg(kReset);
+    couleur_fg(monde.parametres.couleur_joueur_1);
+    cout << monde.parametres.joueur_1;
+    couleur_fg(kReset);
     cout << endl;
   }
+  if (monde.parametres.force_ASCII)
+    cout << "ASCII uniquement." << endl;
 
   cout << "Appuyez sur n'importe quelle touche pour continuer." << endl;
   getch();

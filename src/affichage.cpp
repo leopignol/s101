@@ -9,17 +9,17 @@
 
 using std::cout, std::endl, std::string;
 
-void viderEcran() { cout << "\033[H\033[2J"; }
-void couleurFg(uint8_t code) { cout << "\033[" << (unsigned)code << "m"; }
-void couleurBg(uint8_t code) { cout << "\033[" << (unsigned)code + (code == kReset ? 0 : 10) << "m"; }
+void vider_ecran() { cout << "\033[H\033[2J"; }
+void couleur_fg(uint8_t code) { cout << "\033[" << (unsigned)code << "m"; }
+void couleur_bg(uint8_t code) { cout << "\033[" << (unsigned)code + (code == kReset ? 0 : 10) << "m"; }
 
-void afficherMatrice(const Monde &monde) {
+void afficher_matrice(const Monde &monde) {
   switch (monde.cycle) {
   case Cycle::JOUR:
-    couleurBg(kWhite);
+    couleur_bg(kWhite);
     break;
   case Cycle::NUIT:
-    couleurBg(kNoir);
+    couleur_bg(kNoir);
     break;
   }
   for (size_t i = 0; i < monde.labyrinthe.size(); ++i) {
@@ -27,74 +27,84 @@ void afficherMatrice(const Monde &monde) {
     for (size_t j = 0; j < ligne.size(); ++j) {
       const char &cellule = ligne[j];
       if (couleurs.contains(cellule))
-        couleurFg(couleurs.at(cellule));
+        couleur_fg(couleurs.at(cellule));
 
-      switch (cellule) {
-      case kMur: {
-        string mur;
-        char direction = monde.murs[i][j];
-        if (direction < 0b0001 || direction > 0b1111)
-          exit(1);
-
-        switch (monde.parametres.typeJeu) {
-        case TypeJeu::NORMAL:
-          cout << kDirections.at(direction);
-          break;
-        case TypeJeu::FOG_OF_WAR:
-          if (monde.brouillard[i][j])
-            cout << ' ';
-          else
-            cout << kDirections.at(direction);
-          break;
-        case TypeJeu::AVEUGLE:
-          if (dansCercle(monde.joueur1, {j, i}, monde.parametres.rayon) ||
-              (monde.deuxJoueurs && dansCercle(monde.joueur2, {j, i}, monde.parametres.rayon)))
-            cout << kDirections.at(direction);
-          else
-            cout << ' ';
-          break;
+      if (monde.parametres.force_ASCII) {
+        if (cellule == kJoueur) {
+          if (Position2D{j, i} == monde.joueur_1)
+            couleur_fg(monde.parametres.couleur_joueur_1);
+          else if (Position2D{j, i} == monde.joueur_2)
+            couleur_fg(monde.parametres.couleur_joueur_2);
         }
-
-        break;
-      }
-      case kJoueur:
-        if (Position2D{j, i} == monde.joueur1) {
-          couleurFg(monde.parametres.couleurJoueur1);
-          cout << monde.parametres.joueur1;
-        } else if (Position2D{j, i} == monde.joueur2) {
-          couleurFg(monde.parametres.couleurJoueur2);
-          cout << monde.parametres.joueur2;
-        }
-        break;
-      default:
         cout << cellule;
+      } else {
+        switch (cellule) {
+        case kMur: {
+          string mur;
+          char direction = monde.murs[i][j];
+          if (direction < 0b0001 || direction > 0b1111)
+            exit(1);
+
+          switch (monde.parametres.type_jeu) {
+          case TypeJeu::NORMAL:
+            cout << kDirections.at(direction);
+            break;
+          case TypeJeu::FOG_OF_WAR:
+            if (monde.brouillard[i][j])
+              cout << ' ';
+            else
+              cout << kDirections.at(direction);
+            break;
+          case TypeJeu::AVEUGLE:
+            if (dans_cercle(monde.joueur_1, {j, i}, monde.parametres.rayon) ||
+                (monde.deux_joueurs && dans_cercle(monde.joueur_2, {j, i}, monde.parametres.rayon)))
+              cout << kDirections.at(direction);
+            else
+              cout << ' ';
+            break;
+          }
+
+          break;
+        }
+        case kJoueur:
+          if (Position2D{j, i} == monde.joueur_1) {
+            couleur_fg(monde.parametres.couleur_joueur_1);
+            cout << monde.parametres.joueur_1;
+          } else if (Position2D{j, i} == monde.joueur_2) {
+            couleur_fg(monde.parametres.couleur_joueur_2);
+            cout << monde.parametres.joueur_2;
+          }
+          break;
+        default:
+          cout << cellule;
+        }
       }
 
       switch (monde.cycle) {
       case Cycle::JOUR:
-        couleurBg(kWhite);
+        couleur_bg(kWhite);
         break;
       case Cycle::NUIT:
-        couleurBg(kNoir);
+        couleur_bg(kNoir);
         break;
       }
     }
     cout << endl;
   }
-  couleurBg(kReset);
+  couleur_bg(kReset);
 }
 
-void afficherJeu(const Monde &monde) {
-  viderEcran();
+void afficher_jeu(const Monde &monde) {
+  vider_ecran();
 
   cout << "Capture du drapeau" << endl;
   cout << "Pour se déplacer:" << endl;
-  cout << "  Haut:   " << k1Haut << (monde.deuxJoueurs ? " | " + std::string(1, k2Haut) : "") << endl;
-  cout << "  Bas:    " << k1Bas << (monde.deuxJoueurs ? " | " + std::string(1, k2Bas) : "") << endl;
-  cout << "  Gauche: " << k1Gauche << (monde.deuxJoueurs ? " | " + std::string(1, k2Gauche) : "") << endl;
-  cout << "  Droite: " << k1Droite << (monde.deuxJoueurs ? " | " + std::string(1, k2Droite) : "") << endl;
+  cout << "  Haut:   " << k1Haut << (monde.deux_joueurs ? " | " + std::string(1, k2Haut) : "") << endl;
+  cout << "  Bas:    " << k1Bas << (monde.deux_joueurs ? " | " + std::string(1, k2Bas) : "") << endl;
+  cout << "  Gauche: " << k1Gauche << (monde.deux_joueurs ? " | " + std::string(1, k2Gauche) : "") << endl;
+  cout << "  Droite: " << k1Droite << (monde.deux_joueurs ? " | " + std::string(1, k2Droite) : "") << endl;
   cout << "Abandonnez avec '!'" << endl;
   cout << endl;
 
-  afficherMatrice(monde);
+  afficher_matrice(monde);
 }

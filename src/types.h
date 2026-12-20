@@ -29,13 +29,14 @@ enum class TypeJeu { NORMAL, FOG_OF_WAR, AVEUGLE };
 enum class Cycle { JOUR, NUIT };
 
 struct Parametres {
-  TypeJeu typeJeu        = TypeJeu::NORMAL;
-  std::string joueur1    = "\u263A";
-  std::string joueur2    = "\u263B";
-  uint8_t couleurJoueur1 = kRouge;
-  uint8_t couleurJoueur2 = kBleu;
-  size_t rayon           = 5;
-  uint8_t dureeCycle     = 25;
+  TypeJeu type_jeu         = TypeJeu::NORMAL;
+  std::string joueur_1     = "\u263A";
+  std::string joueur_2     = "\u263B";
+  uint8_t couleur_joueur_1 = kRouge;
+  uint8_t couleur_joueur_2 = kBleu;
+  size_t rayon             = 5;
+  uint8_t duree_cycle      = 25;
+  bool force_ASCII         = false;
 };
 
 struct Monde {
@@ -43,12 +44,12 @@ struct Monde {
   matrice_t murs;
   matrice_bool_t brouillard;
 
-  bool deuxJoueurs = true;
+  bool deux_joueurs = false;
 
-  ushort nbCoups = 0;
+  ushort nb_coups = 0;
   Position2D drapeau;
-  Position2D joueur1;
-  Position2D joueur2;
+  Position2D joueur_1;
+  Position2D joueur_2;
   Cycle cycle = Cycle::JOUR;
 
   Parametres parametres;

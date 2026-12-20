@@ -7,12 +7,12 @@
 #include <stack>
 #include <vector>
 
-bool estValide(int ordonnee, int abscisse, size_t nbLignes, size_t nbColonnes) {
+bool est_valide(int ordonnee, int abscisse, size_t nbLignes, size_t nbColonnes) {
   return (ordonnee > 0 && ordonnee < static_cast<int>(nbLignes) - 1 && abscisse > 0 &&
           abscisse < static_cast<int>(nbColonnes) - 1);
 }
 
-void precalculMurs(Monde &monde) {
+void precalcul_murs(Monde &monde) {
   for (size_t i = 0; i < monde.labyrinthe.size(); ++i) {
     const ligne_t &ligne = monde.labyrinthe[i];
     for (size_t j = 0; j < ligne.size(); ++j) {
@@ -40,7 +40,7 @@ void precalculMurs(Monde &monde) {
   }
 }
 
-void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
+void generer_labyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
   monde.labyrinthe.assign(nbLignes, ligne_t(nbColonnes, kMur));
   monde.murs.assign(nbLignes, ligne_t(nbColonnes, kMur));
 
@@ -74,7 +74,7 @@ void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
 
       // Si la case à distance 2 est valide et n'a pas encore été visitée (est
       // un mur)
-      if (estValide(nouvelleOrdonnee, nouvelleAbscisse, nbLignes, nbColonnes) &&
+      if (est_valide(nouvelleOrdonnee, nouvelleAbscisse, nbLignes, nbColonnes) &&
           monde.labyrinthe[nouvelleOrdonnee][nouvelleAbscisse] == kMur) {
 
         size_t murOrdonnee = actuelle.ordonnee + deltaOrdonnee[dir] / 2;
@@ -101,11 +101,11 @@ void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
 
   // 4. Placer l'entrée (E) en haut et la sortie (S) en bas
   monde.labyrinthe[0][1] = kJoueur;
-  monde.joueur1          = {1, 0};
+  monde.joueur_1         = {1, 0};
 
-  if (monde.deuxJoueurs) {
+  if (monde.deux_joueurs) {
     monde.labyrinthe[1][1] = kJoueur;
-    monde.joueur2          = {1, 1};
+    monde.joueur_2         = {1, 1};
   }
 
   // Cherche un passage ouvert sur l'avant-dernière ligne pour percer la sortie
@@ -118,5 +118,5 @@ void genererLabyrinthe(Monde &monde, size_t nbLignes, size_t nbColonnes) {
     }
   }
 
-  precalculMurs(monde);
+  precalcul_murs(monde);
 }

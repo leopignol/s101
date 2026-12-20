@@ -5,9 +5,11 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 
 constexpr char kJoueur  = 'X';
 constexpr char kDrapeau = 'O';
+constexpr char kGarde   = 'M';
 constexpr char kMur     = '#';
 constexpr char kVide    = ' ';
 
@@ -39,6 +41,8 @@ const std::unordered_map<uint8_t, const std::string_view> kDirections = {
     {0b0110, "\u2513"}, {0b0111, "\u252B"}, {0b1000, "\u257A"}, {0b1001, "\u2517"}, {0b1010, "\u250F"},
     {0b1011, "\u2523"}, {0b1100, "\u2501"}, {0b1101, "\u253B"}, {0b1110, "\u2533"}, {0b1111, "\u254B"}};
 
-const std::unordered_map<char, uint8_t> couleurs = {{kDrapeau, kVert}, {kMur, kMagenta}};
+const std::unordered_map<char, uint8_t> couleurs = {{kDrapeau, kVert}, {kMur, kMagenta}, {kGarde, kJaune}};
+
+const std::unordered_set<char> franchissable = {kVide, kDrapeau};
 
 #endif

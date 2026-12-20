@@ -1,10 +1,11 @@
 #include "affichage.h"
 #include "constantes.h"
+#include "hash.hpp"
 #include "labyrinthe.h"
 #include "types.h"
 #include "ui.hpp"
+#include "yaml.hpp"
 
-#include <cstdio>
 #include <sys/ioctl.h>
 #include <sys/types.h>
 #include <termios.h>
@@ -14,8 +15,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
-#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -43,105 +44,401 @@ void trim(string &s) {
   s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(), s.end());
 }
 
-void parseLigneFichier(string &ligne, size_t &nbLignes, size_t &nbColonnes, Position2D &posJoueur,
-                       Position2D &posDrapeau, vector<string> &matriceStr, bool &checkJoueur, bool &checkDrapeau,
-                       bool &checkGrille) {
-  trim(ligne);
+void init_jeu_fichier(char *nom_fichier, Monde &monde) {
+  YAML::Parser parser;
+  auto fichier = parser.parse(nom_fichier);
 
-  if (ligne.starts_with("joueur:")) {
-    checkJoueur  = true;
-    checkDrapeau = false;
-    checkGrille  = false;
+  size_t nb_lignes, nb_colonnes;
+  Position2D joueur_1, joueur_2, drapeau;
+  vector<string> matrice_str;
+
+  // deux_joueurs DOIT être confirmé avant tout le reste
+  if (fichier->valeur_map.contains("deux_joueurs")) {
+    auto val = fichier->valeur_map.at("deux_joueurs");
+    if (val->type != YAML::STRING) {
+      cerr << "'deux_joueurs' devrait être une string !" << endl;
+      exit(1);
+    }
+
+    switch (hash_str(val->valeur_string)) {
+    case "true"_h:
+      monde.deux_joueurs = true;
+      break;
+    case "false"_h:
+      monde.deux_joueurs = false;
+      break;
+    default:
+      cerr << "'deux_joueurs' devrait être un booléen !" << endl;
+      exit(1);
+    }
   }
 
-  else if (ligne.starts_with("drapeau:")) {
-    checkJoueur  = false;
-    checkDrapeau = true;
-    checkGrille  = false;
+  for (auto entry : fichier->valeur_map) {
+    switch (hash_str(entry.first)) {
+    case "grille"_h: {
+      if (entry.second->type != YAML::STRING) {
+        cerr << "'grille' devrait être une string !" << endl;
+        exit(1);
+      }
+
+      matrice_str.resize(1);
+      string grille = entry.second->valeur_string;
+      for (size_t i = 0; i < grille.size(); ++i) {
+        const char &c = grille[i];
+        if (c == '\n')
+          matrice_str.push_back({});
+        else
+          matrice_str[matrice_str.size() - 1].push_back(c);
+      }
+
+      break;
+    }
+
+    case "nb_lignes"_h:
+      if (entry.second->type != YAML::STRING) {
+        cerr << "'nb_lignes' devrait être une string !" << endl;
+        exit(1);
+      }
+      try {
+        nb_lignes = std::stoul(entry.second->valeur_string);
+      } catch (int _) {
+        cout << "'nb_lignes' devrait être un 'size_t' !";
+        exit(1);
+      }
+      break;
+
+    case "nb_colonnes"_h:
+      if (entry.second->type != YAML::STRING) {
+        cerr << "'nb_colonnes' devrait être une string !" << endl;
+        exit(1);
+      }
+      try {
+        nb_colonnes = std::stoul(entry.second->valeur_string);
+      } catch (int _) {
+        cout << "'nbcolonnes' devrait être un 'size_t' !";
+        exit(1);
+      }
+      break;
+
+    case "joueur"_h: {
+      if (monde.deux_joueurs) {
+        cerr << "'joueur' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur_1' et 'joueur_2'." << endl;
+        exit(1);
+      }
+      if (entry.second->type != YAML::MAP) {
+        cerr << "'joueur' devrait être une map !" << endl;
+        exit(1);
+      }
+
+      for (auto entree_joueur : entry.second->valeur_map) {
+        string clef = entree_joueur.first;
+        auto valeur = entree_joueur.second;
+
+        switch (hash_str(clef)) {
+        case "ordonnee"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'joueur.ordonnee' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            joueur_1.ordonnee = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'joueur.ordonnee' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        case "abscisse"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'joueur.abscisse' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            joueur_1.abscisse = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'joueur.abscisse' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        }
+      }
+
+      break;
+    }
+    case "joueur_1"_h: {
+      if (!monde.deux_joueurs) {
+        cerr << "'joueur_1' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur'." << endl;
+        exit(1);
+      }
+      if (entry.second->type != YAML::MAP) {
+        cerr << "'joueur_1' devrait être une map !" << endl;
+        exit(1);
+      }
+
+      for (auto entree_joueur : entry.second->valeur_map) {
+        string clef = entree_joueur.first;
+        auto valeur = entree_joueur.second;
+
+        switch (hash_str(clef)) {
+        case "ordonnee"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'joueur_1.ordonnee' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            joueur_1.ordonnee = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'joueur_1.ordonnee' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        case "abscisse"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'joueur_1.abscisse' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            joueur_1.abscisse = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'joueur_1.abscisse' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        }
+      }
+
+      break;
+    }
+    case "joueur_2"_h: {
+      if (!monde.deux_joueurs) {
+        cerr << "'joueur_2' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur'." << endl;
+        exit(1);
+      }
+      if (entry.second->type != YAML::MAP) {
+        cerr << "'joueur_2' devrait être une map !" << endl;
+        exit(1);
+      }
+
+      for (auto entree_joueur : entry.second->valeur_map) {
+        string clef = entree_joueur.first;
+        auto valeur = entree_joueur.second;
+
+        switch (hash_str(clef)) {
+        case "ordonnee"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'joueur_2.ordonnee' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            joueur_2.ordonnee = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'joueur_2.ordonnee' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        case "abscisse"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'joueur_2.abscisse' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            joueur_2.abscisse = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'joueur_2.abscisse' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        }
+      }
+
+      break;
+    }
+
+    case "drapeau"_h: {
+      if (entry.second->type != YAML::MAP) {
+        cerr << "'drapeau' devrait être une map !" << endl;
+        exit(1);
+      }
+
+      for (auto entree_drapeau : entry.second->valeur_map) {
+        string clef = entree_drapeau.first;
+        auto valeur = entree_drapeau.second;
+
+        switch (hash_str(clef)) {
+        case "ordonnee"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'drapeau.ordonnee' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            drapeau.ordonnee = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'drapeau.ordonnee' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        case "abscisse"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'drapeau.abscisse' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            drapeau.abscisse = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'drapeau.abscisse' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        }
+      }
+
+      break;
+    }
+
+    case "parametres"_h: {
+      if (entry.second->type != YAML::MAP) {
+        cerr << "'parametres' devrait être une map !" << endl;
+        exit(1);
+      }
+
+      for (auto entree_parametres : entry.second->valeur_map) {
+        string clef = entree_parametres.first;
+        auto valeur = entree_parametres.second;
+
+        cout << "parametres." << clef << ": " << valeur->valeur_string << endl;
+
+        switch (hash_str(clef)) {
+        case "type_jeu"_h: {
+          if (valeur->type != YAML::STRING) {
+            cerr << "'parametres.type_jeu' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          string valeur_low;
+          for (const char &c : valeur->valeur_string)
+            valeur_low.push_back(tolower(c));
+
+          switch (hash_str(valeur_low)) {
+          case "normal"_h:
+            monde.parametres.type_jeu = TypeJeu::NORMAL;
+            break;
+          case "fog of war"_h:
+            monde.parametres.type_jeu = TypeJeu::FOG_OF_WAR;
+            break;
+          case "aveugle"_h:
+            monde.parametres.type_jeu = TypeJeu::AVEUGLE;
+            break;
+          default:
+            cerr << "'parametres.type_jeu' devrait être un de : 'Normal', 'Fog of War', 'Aveugle' !" << endl;
+            exit(1);
+          }
+
+          break;
+        }
+        case "rayon"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'parametres.rayon' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            monde.parametres.rayon = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'parametres.rayon' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        case "duree_cycle"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'parametres.duree_cycle' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          try {
+            monde.parametres.duree_cycle = std::stoul(valeur->valeur_string);
+          } catch (int _) {
+            cout << "'parametres.duree_cycle' devrait être un 'size_t' !";
+            exit(1);
+          }
+          break;
+        case "force_ASCII"_h:
+          if (valeur->type != YAML::STRING) {
+            cerr << "'parametres.force_ASCII' devrait être une string !" << endl;
+            exit(1);
+          }
+
+          switch (hash_str(valeur->valeur_string)) {
+          case "true"_h:
+            monde.parametres.force_ASCII = true;
+            break;
+          case "false"_h:
+            monde.parametres.force_ASCII = false;
+            break;
+          default:
+            cerr << "'parametres.force_ASCII' devrait être un booléen !" << endl;
+            exit(1);
+          }
+        }
+      }
+
+      break;
+    }
+    }
   }
 
-  else if (ligne.starts_with("grille:")) {
-    checkJoueur  = false;
-    checkDrapeau = false;
-    checkGrille  = true;
-  }
-
-  else if (ligne.starts_with("nbLignes:")) {
-    string value = ligne.substr(9);
-    trim(value);
-    nbLignes = std::stoul(value);
-  }
-
-  else if (ligne.starts_with("nbColonnes:")) {
-    string value = ligne.substr(11);
-    trim(value);
-    nbColonnes = std::stoul(value);
-  }
-
-  else if (ligne.starts_with("abscisse:")) {
-    string value = ligne.substr(9);
-    trim(value);
-    if (checkJoueur)
-      posJoueur.abscisse = std::stoul(value);
-    if (checkDrapeau)
-      posDrapeau.abscisse = std::stoul(value);
-  }
-
-  else if (ligne.starts_with("ordonnee:")) {
-    string value = ligne.substr(9);
-    trim(value);
-    if (checkJoueur)
-      posJoueur.ordonnee = std::stoul(value);
-    if (checkDrapeau)
-      posDrapeau.ordonnee = std::stoul(value);
-  }
-
-  else if (checkGrille)
-    matriceStr.push_back(ligne);
-}
-
-void initJeuFichier(char *fichier, Monde &monde) {
-  vector<string> matriceStr;
-  size_t nbLignes   = 0;
-  size_t nbColonnes = 0;
-
-  std::ifstream entree(fichier);
-  if (!entree.is_open()) {
-    cerr << "Le fichier \"" << fichier << "\" n'existe pas !" << endl;
+  if (matrice_str.empty()) {
+    cerr << "Aucune grille n'a été fournie !" << endl;
     exit(1);
   }
 
-  bool checkJoueur  = false;
-  bool checkDrapeau = false;
-  bool checkGrille  = false;
-
-  string ligne;
-  while (getline(entree, ligne))
-    parseLigneFichier(ligne, nbLignes, nbColonnes, monde.joueur1, monde.drapeau, matriceStr, checkJoueur, checkDrapeau,
-                      checkGrille);
-
-  if (matriceStr.size() == 0 || matriceStr.size() != nbLignes || matriceStr[0].size() != nbColonnes) {
-    cerr << "Matrice invalide !" << endl;
+  if (matrice_str.size() != nb_lignes) {
+    cerr << "'nb_lignes' ne colle pas avec la grille fournie !" << endl;
     exit(1);
   }
 
-  monde.labyrinthe.assign(matriceStr.size(), ligne_t(nbColonnes, kVide));
-  monde.murs.assign(matriceStr.size(), ligne_t(nbColonnes, kVide));
-  for (size_t i = 0; i < matriceStr.size(); ++i) {
-    string ligne = matriceStr[i];
+  bool lignes_ok = std::all_of(matrice_str.begin(), matrice_str.end(),
+                               [nb_colonnes](string ligne) { return ligne.size() == nb_colonnes; });
+  if (!lignes_ok) {
+    cerr << "'nb_colonnes' ne colle pas avec la grille fournie !" << endl;
+    exit(1);
+  }
+
+  if (joueur_1.abscisse >= nb_colonnes || joueur_1.ordonnee >= nb_lignes) {
+    cerr << "Le joueur ne peut pas être en dehors de la grille !" << endl;
+    exit(1);
+  }
+  if (drapeau.abscisse >= nb_colonnes || drapeau.ordonnee >= nb_lignes) {
+    cerr << "Le drapeau ne peut pas être en dehors de la grille !" << endl;
+    exit(1);
+  }
+
+  monde.labyrinthe.assign(nb_lignes, ligne_t(nb_colonnes, kVide));
+  monde.murs.assign(nb_lignes, ligne_t(nb_colonnes, kVide));
+  for (size_t i = 0; i < matrice_str.size(); ++i) {
+    string ligne = matrice_str[i];
     for (size_t j = 0; j < ligne.size(); ++j)
       monde.labyrinthe[i][j] = ligne[j];
   }
 
-  monde.labyrinthe[monde.joueur1.ordonnee][monde.joueur1.abscisse] = kJoueur;
-  monde.labyrinthe[monde.drapeau.ordonnee][monde.drapeau.abscisse] = kDrapeau;
+  monde.joueur_1 = joueur_1;
+  if (monde.deux_joueurs)
+    monde.joueur_2 = joueur_2;
+  monde.drapeau = drapeau;
 
-  // precalculMurs(labyrinthe, murs);
+  monde.labyrinthe[monde.joueur_1.ordonnee][monde.joueur_1.abscisse] = kJoueur;
+  monde.labyrinthe[monde.drapeau.ordonnee][monde.drapeau.abscisse]   = kDrapeau;
 
-  entree.close();
+  precalcul_murs(monde);
 }
 
-void initMatrice(Monde &monde) {
+void init_matrice(Monde &monde) {
   size_t nbLignes   = 0;
   size_t nbColonnes = 0;
 
@@ -171,13 +468,13 @@ void initMatrice(Monde &monde) {
       cout << "(Ajustement a " << ++nbColonnes << " colonnes pour un cadre regulier)" << endl;
   }
 
-  genererLabyrinthe(monde, nbLignes, nbColonnes);
+  generer_labyrinthe(monde, nbLignes, nbColonnes);
 }
 
 void mouvement(Monde &monde, const char &direction) {
   char jeton;
-  ++monde.nbCoups;
-  if (monde.nbCoups % monde.parametres.dureeCycle == 0)
+  ++monde.nb_coups;
+  if (monde.nb_coups % monde.parametres.duree_cycle == 0)
     monde.cycle = (monde.cycle == Cycle::JOUR ? Cycle::NUIT : Cycle::JOUR);
 
   Position2D *position;
@@ -186,13 +483,13 @@ void mouvement(Monde &monde, const char &direction) {
   case k1Bas:
   case k1Gauche:
   case k1Droite:
-    position = &monde.joueur1;
+    position = &monde.joueur_1;
     break;
   case k2Haut:
   case k2Bas:
   case k2Gauche:
   case k2Droite:
-    position = &monde.joueur2;
+    position = &monde.joueur_2;
     break;
   default:
     return;
@@ -201,7 +498,8 @@ void mouvement(Monde &monde, const char &direction) {
   switch (tolower(direction)) {
   case k1Haut:
   case k2Haut:
-    if (position->ordonnee == 0 || monde.labyrinthe[position->ordonnee - 1][position->abscisse] != kVide) {
+    if (position->ordonnee == 0 ||
+        !franchissable.contains(monde.labyrinthe[position->ordonnee - 1][position->abscisse])) {
       cout << '\a';
       fflush(stdin);
       return;
@@ -218,7 +516,7 @@ void mouvement(Monde &monde, const char &direction) {
   case k1Bas:
   case k2Bas:
     if (position->ordonnee == monde.labyrinthe.size() - 1 ||
-        monde.labyrinthe[position->ordonnee + 1][position->abscisse] != kVide) {
+        !franchissable.contains(monde.labyrinthe[position->ordonnee + 1][position->abscisse])) {
       cout << '\a';
       fflush(stdin);
       return;
@@ -234,7 +532,8 @@ void mouvement(Monde &monde, const char &direction) {
 
   case k1Gauche:
   case k2Gauche:
-    if (position->abscisse == 0 || monde.labyrinthe[position->ordonnee][position->abscisse - 1] != kVide) {
+    if (position->abscisse == 0 ||
+        !franchissable.contains(monde.labyrinthe[position->ordonnee][position->abscisse - 1])) {
       cout << '\a';
       fflush(stdin);
       return;
@@ -251,7 +550,7 @@ void mouvement(Monde &monde, const char &direction) {
   case k1Droite:
   case k2Droite:
     if (position->abscisse == monde.labyrinthe[0].size() - 1 ||
-        monde.labyrinthe[position->ordonnee][position->abscisse + 1] != kVide) {
+        !franchissable.contains(monde.labyrinthe[position->ordonnee][position->abscisse + 1])) {
       cout << '\a';
       fflush(stdin);
       return;
@@ -267,7 +566,7 @@ void mouvement(Monde &monde, const char &direction) {
   }
 }
 
-bool dansCercle(Position2D a, Position2D b, size_t max) {
+bool dans_cercle(Position2D a, Position2D b, size_t max) {
   size_t abscisse = (a.abscisse > b.abscisse) ? (a.abscisse - b.abscisse) : (b.abscisse - a.abscisse);
   size_t ordonnee = (a.ordonnee > b.ordonnee) ? (a.ordonnee - b.ordonnee) : (b.ordonnee - a.ordonnee);
   double distance = sqrt(pow((double)abscisse, 2) + pow((double)ordonnee, 2));
@@ -275,12 +574,12 @@ bool dansCercle(Position2D a, Position2D b, size_t max) {
   return distance <= max;
 }
 
-void avancerBrouillard(Monde &monde) {
+void avancer_brouillard(Monde &monde) {
   for (size_t i = 0; i < monde.brouillard.size(); ++i) {
     for (size_t j = 0; j < monde.brouillard[i].size(); ++j) {
-      if (dansCercle(monde.joueur1, {j, i}, monde.parametres.rayon) ||
-          (monde.deuxJoueurs && dansCercle(monde.joueur2, {j, i}, monde.parametres.rayon)) ||
-          dansCercle(monde.drapeau, {j, i}, monde.parametres.rayon))
+      if (dans_cercle(monde.joueur_1, {j, i}, monde.parametres.rayon) ||
+          (monde.deux_joueurs && dans_cercle(monde.joueur_2, {j, i}, monde.parametres.rayon)) ||
+          dans_cercle(monde.drapeau, {j, i}, monde.parametres.rayon))
         monde.brouillard[i][j] = false;
     }
   }
@@ -288,34 +587,34 @@ void avancerBrouillard(Monde &monde) {
 
 void ppal(Monde &monde) {
   monde.brouillard.assign(monde.labyrinthe.size(), vector<bool>(monde.labyrinthe[0].size(), true));
-  avancerBrouillard(monde);
-  afficherJeu(monde);
+  avancer_brouillard(monde);
+  afficher_jeu(monde);
 
   char action;
   while (true) {
     action = getch();
 
     if (action == '!') {
-      if (monde.deuxJoueurs)
-        cout << "Dommage ! Vous avez abandonné après " << monde.nbCoups << " coups totaux." << endl;
+      if (monde.deux_joueurs)
+        cout << "Dommage ! Vous avez abandonné après " << monde.nb_coups << " coups totaux." << endl;
       else
-        cout << "Dommage ! Vous avez abandonné après " << monde.nbCoups << " coups." << endl;
+        cout << "Dommage ! Vous avez abandonné après " << monde.nb_coups << " coups." << endl;
       break;
     }
 
     mouvement(monde, action);
-    avancerBrouillard(monde);
-    afficherJeu(monde);
+    avancer_brouillard(monde);
+    afficher_jeu(monde);
 
-    if (monde.joueur1 == monde.drapeau) {
-      if (monde.deuxJoueurs)
-        cout << "Bravo ! Le joueur 1 a gagné après " << monde.nbCoups << " coups." << endl;
+    if (monde.joueur_1 == monde.drapeau) {
+      if (monde.deux_joueurs)
+        cout << "Bravo ! Le joueur 1 a gagné après " << monde.nb_coups << " coups." << endl;
       else
-        cout << "Bravo ! Vous avez gagné après " << monde.nbCoups << " coups." << endl;
+        cout << "Bravo ! Vous avez gagné après " << monde.nb_coups << " coups." << endl;
       break;
     }
-    if (monde.joueur2 == monde.drapeau) {
-      cout << "Bravo ! Le joueur 2 a gagné après " << monde.nbCoups << " coups." << endl;
+    if (monde.joueur_2 == monde.drapeau) {
+      cout << "Bravo ! Le joueur 2 a gagné après " << monde.nb_coups << " coups." << endl;
       break;
     }
   }

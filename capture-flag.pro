@@ -8,7 +8,7 @@ QMAKE_CXX = clang++
 QMAKE_LINK = clang++
 QMAKE_LINK_SHLIB = clang++
 
-QMAKE_CXXFLAGS += -Wall -Wextra -pedantic
+QMAKE_CXXFLAGS += -Wall -Wextra -pedantic -Wpedantic
 
 SOURCES += $$files(src/*.cpp)
 HEADERS += $$files(src/*.h)

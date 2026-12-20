@@ -3,8 +3,8 @@
 
 #include "types.h"
 
-void afficherMatrice(const Monde &monde);
+void afficher_matrice(const Monde &monde);
 
-void afficherJeu(const Monde &monde);
+void afficher_jeu(const Monde &monde);
 
 #endif
