@@ -4,420 +4,300 @@
 #include "labyrinthe.h"
 #include "types.h"
 #include "ui.hpp"
+#include "util.h"
 #include "yaml.hpp"
-
-#include <sys/ioctl.h>
-#include <sys/types.h>
-#include <termios.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
 using std::cin, std::cout, std::cerr, std::endl, std::string, std::vector;
 
-char getch() {
-  char buf = 0;
-  struct termios old_tio, new_tio;
+void parse_fichier_deux_joueurs(const std::shared_ptr<YAML::Value> &fichier, Monde &monde) {
+  auto val = fichier->valeur_map.at("deux_joueurs");
+  if (val->type != YAML::STRING)
+    quitter("'deux_joueurs' devrait être une string !");
 
-  tcgetattr(STDIN_FILENO, &old_tio);
-  new_tio = old_tio;
-  new_tio.c_lflag &= ~(ICANON | ECHO);
-  tcsetattr(STDIN_FILENO, TCSANOW, &new_tio);
-
-  read(STDIN_FILENO, &buf, 1);
-
-  tcsetattr(STDIN_FILENO, TCSANOW, &old_tio);
-
-  return buf;
+  switch (hash_str(val->valeur_string)) {
+  case "true"_h:
+    monde.deux_joueurs = true;
+    break;
+  case "false"_h:
+    monde.deux_joueurs = false;
+    break;
+  default:
+    quitter("'deux_joueurs' devrait être un booléen !");
+  }
 }
 
-void trim(string &s) {
-  s.erase(s.begin(), std::find_if(s.begin(), s.end(), [](unsigned char ch) { return !std::isspace(ch); }));
-  s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(), s.end());
+void parse_fichier_grille(const std::shared_ptr<YAML::Value> &entree, vector<string> &matrice_str) {
+  if (entree->type != YAML::STRING)
+    quitter("'grille' devrait être une string !");
+
+  matrice_str.clear();
+  matrice_str.resize(1);
+  string grille = entree->valeur_string;
+  for (size_t i = 0; i < grille.size(); ++i) {
+    const char &c = grille[i];
+    if (c == '\n')
+      matrice_str.push_back({});
+    else
+      matrice_str[matrice_str.size() - 1].push_back(c);
+  }
+}
+
+void parse_fichier_nb_lignes(const std::shared_ptr<YAML::Value> &entree, size_t &nb_lignes) {
+  if (entree->type != YAML::STRING)
+    quitter("'nb_lignes' devrait être une string !");
+
+  try {
+    nb_lignes = std::stoul(entree->valeur_string);
+  } catch (int _) {
+    quitter("'nb_lignes' devrait être un 'size_t' !");
+  }
+}
+
+void parse_fichier_nb_colonnes(const std::shared_ptr<YAML::Value> &entree, size_t &nb_colonnes) {
+  if (entree->type != YAML::STRING)
+    quitter("'nb_colonnes' devrait être une string !");
+
+  try {
+    nb_colonnes = std::stoul(entree->valeur_string);
+  } catch (int _) {
+    quitter("'nbcolonnes' devrait être un 'size_t' !");
+  }
+}
+
+void parse_fichier_joueur(const std::shared_ptr<YAML::Value> &entree, const string &nom, Monde &monde,
+                          Position2D &joueur, uint8_t &couleur) {
+  if (monde.deux_joueurs)
+    quitter("'" + nom + "' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur_1' et 'joueur_2'.");
+
+  if (entree->type != YAML::MAP)
+    quitter("'" + nom + "' devrait être une map !");
+
+  for (auto entree_joueur : entree->valeur_map) {
+    string clef = entree_joueur.first;
+    auto valeur = entree_joueur.second;
+
+    switch (hash_str(clef)) {
+    case "ordonnee"_h:
+      if (valeur->type != YAML::STRING)
+        quitter("'" + nom + ".ordonnee' devrait être une string !");
+
+      try {
+        joueur.ordonnee = std::stoul(valeur->valeur_string);
+      } catch (int _) {
+        quitter("'" + nom + ".ordonnee' devrait être un 'size_t' !");
+      }
+      break;
+    case "abscisse"_h:
+      if (valeur->type != YAML::STRING)
+        quitter("'" + nom + ".abscisse' devrait être une string !");
+
+      try {
+        joueur.abscisse = std::stoul(valeur->valeur_string);
+      } catch (int _) {
+        quitter("'" + nom + ".abscisse' devrait être un 'size_t' !");
+      }
+      break;
+    case "couleur"_h:
+      if (valeur->type != YAML::STRING)
+        quitter("'" + nom + ".couleur' devrait être une string !");
+
+      string valeur_low;
+      for (const char &c : valeur->valeur_string)
+        valeur_low.push_back(tolower(c));
+
+      switch (hash_str(valeur_low)) {
+      case "noir"_h:
+        monde.parametres.couleur_joueur_1 = kNoir;
+        break;
+      case "rouge"_h:
+        couleur = kRouge;
+        break;
+      case "vert"_h:
+        couleur = kVert;
+        break;
+      case "jaune"_h:
+        couleur = kJaune;
+        break;
+      case "bleu"_h:
+        couleur = kBleu;
+        break;
+      case "magenta"_h:
+        couleur = kMagenta;
+        break;
+      case "cyan"_h:
+        couleur = kCyan;
+        break;
+      case "blanc"_h:
+        couleur = kBlanc;
+        break;
+      default:
+        quitter(
+            "'" + nom +
+            ".couleur' devrait être un de : 'Noir', 'Rouge', 'Vert', 'Jaune', 'Bleu', 'Magenta', 'Cyan', 'Blanc' !");
+      }
+      break;
+    }
+  }
+}
+
+void parse_fichier_parametres_type_jeu(const std::shared_ptr<YAML::Value> &entree, Monde &monde) {
+  if (entree->type != YAML::STRING)
+    quitter("'parametres.type_jeu' devrait être une string !");
+
+  string valeur_low;
+  for (const char &c : entree->valeur_string)
+    valeur_low.push_back(tolower(c));
+
+  switch (hash_str(valeur_low)) {
+  case "normal"_h:
+    monde.parametres.type_jeu = TypeJeu::NORMAL;
+    break;
+  case "fog of war"_h:
+    monde.parametres.type_jeu = TypeJeu::FOG_OF_WAR;
+    break;
+  case "aveugle"_h:
+    monde.parametres.type_jeu = TypeJeu::AVEUGLE;
+    break;
+  default:
+    quitter("'parametres.type_jeu' devrait être un de : 'Normal', 'Fog of War', 'Aveugle' !");
+  }
+}
+
+void parse_fichier_parametres_rayon(const std::shared_ptr<YAML::Value> &entree, Monde &monde) {
+  if (entree->type != YAML::STRING)
+    quitter("'parametres.rayon' devrait être une string !");
+
+  try {
+    monde.parametres.rayon = std::stoul(entree->valeur_string);
+  } catch (int _) {
+    quitter("'parametres.rayon' devrait être un 'size_t' !");
+  }
+}
+
+void parse_fichier_parametres_duree_cycle(const std::shared_ptr<YAML::Value> &entree, Monde &monde) {
+  if (entree->type != YAML::STRING)
+    quitter("'parametres.duree_cycle' devrait être une string !");
+
+  try {
+    monde.parametres.duree_cycle = std::stoul(entree->valeur_string);
+  } catch (int _) {
+    quitter("'parametres.duree_cycle' devrait être un 'size_t' !");
+  }
+}
+
+void parse_fichier_parametres_force_ASCII(const std::shared_ptr<YAML::Value> &entree, Monde &monde) {
+  if (entree->type != YAML::STRING)
+    quitter("'parametres.force_ASCII' devrait être une string !");
+
+  switch (hash_str(entree->valeur_string)) {
+  case "true"_h:
+    monde.parametres.force_ASCII = true;
+    break;
+  case "false"_h:
+    monde.parametres.force_ASCII = false;
+    break;
+  default:
+    quitter("'parametres.force_ASCII' devrait être un booléen !");
+  }
+}
+
+void parse_fichier_parametres(const std::shared_ptr<YAML::Value> &entree, Monde &monde) {
+  if (entree->type != YAML::MAP)
+    quitter("'parametres' devrait être une map !");
+
+  for (auto entree_parametres : entree->valeur_map) {
+    string clef = entree_parametres.first;
+    auto valeur = entree_parametres.second;
+
+    switch (hash_str(clef)) {
+    case "type_jeu"_h:
+      parse_fichier_parametres_type_jeu(entree_parametres.second, monde);
+      break;
+    case "rayon"_h:
+      parse_fichier_parametres_rayon(entree_parametres.second, monde);
+      break;
+    case "duree_cycle"_h:
+      parse_fichier_parametres_duree_cycle(entree_parametres.second, monde);
+      break;
+    case "force_ASCII"_h:
+      parse_fichier_parametres_force_ASCII(entree_parametres.second, monde);
+      break;
+    }
+  }
 }
 
 void init_jeu_fichier(char *nom_fichier, Monde &monde) {
   YAML::Parser parser;
-  auto fichier = parser.parse(nom_fichier);
+  std::shared_ptr<YAML::Value> fichier = parser.parse(nom_fichier);
 
   size_t nb_lignes, nb_colonnes;
   Position2D joueur_1, joueur_2, drapeau;
   vector<string> matrice_str;
 
   // deux_joueurs DOIT être confirmé avant tout le reste
-  if (fichier->valeur_map.contains("deux_joueurs")) {
-    auto val = fichier->valeur_map.at("deux_joueurs");
-    if (val->type != YAML::STRING) {
-      cerr << "'deux_joueurs' devrait être une string !" << endl;
-      exit(1);
-    }
+  if (fichier->valeur_map.contains("deux_joueurs"))
+    parse_fichier_deux_joueurs(fichier, monde);
 
-    switch (hash_str(val->valeur_string)) {
-    case "true"_h:
-      monde.deux_joueurs = true;
+  for (auto entree : fichier->valeur_map) {
+    switch (hash_str(entree.first)) {
+    case "grille"_h:
+      parse_fichier_grille(entree.second, matrice_str);
       break;
-    case "false"_h:
-      monde.deux_joueurs = false;
-      break;
-    default:
-      cerr << "'deux_joueurs' devrait être un booléen !" << endl;
-      exit(1);
-    }
-  }
-
-  for (auto entry : fichier->valeur_map) {
-    switch (hash_str(entry.first)) {
-    case "grille"_h: {
-      if (entry.second->type != YAML::STRING) {
-        cerr << "'grille' devrait être une string !" << endl;
-        exit(1);
-      }
-
-      matrice_str.resize(1);
-      string grille = entry.second->valeur_string;
-      for (size_t i = 0; i < grille.size(); ++i) {
-        const char &c = grille[i];
-        if (c == '\n')
-          matrice_str.push_back({});
-        else
-          matrice_str[matrice_str.size() - 1].push_back(c);
-      }
-
-      break;
-    }
 
     case "nb_lignes"_h:
-      if (entry.second->type != YAML::STRING) {
-        cerr << "'nb_lignes' devrait être une string !" << endl;
-        exit(1);
-      }
-      try {
-        nb_lignes = std::stoul(entry.second->valeur_string);
-      } catch (int _) {
-        cout << "'nb_lignes' devrait être un 'size_t' !";
-        exit(1);
-      }
+      parse_fichier_nb_lignes(entree.second, nb_lignes);
       break;
 
     case "nb_colonnes"_h:
-      if (entry.second->type != YAML::STRING) {
-        cerr << "'nb_colonnes' devrait être une string !" << endl;
-        exit(1);
-      }
-      try {
-        nb_colonnes = std::stoul(entry.second->valeur_string);
-      } catch (int _) {
-        cout << "'nbcolonnes' devrait être un 'size_t' !";
-        exit(1);
-      }
+      parse_fichier_nb_colonnes(entree.second, nb_colonnes);
       break;
 
-    case "joueur"_h: {
-      if (monde.deux_joueurs) {
-        cerr << "'joueur' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur_1' et 'joueur_2'." << endl;
-        exit(1);
-      }
-      if (entry.second->type != YAML::MAP) {
-        cerr << "'joueur' devrait être une map !" << endl;
-        exit(1);
-      }
-
-      for (auto entree_joueur : entry.second->valeur_map) {
-        string clef = entree_joueur.first;
-        auto valeur = entree_joueur.second;
-
-        switch (hash_str(clef)) {
-        case "ordonnee"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'joueur.ordonnee' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            joueur_1.ordonnee = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'joueur.ordonnee' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        case "abscisse"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'joueur.abscisse' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            joueur_1.abscisse = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'joueur.abscisse' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        }
-      }
-
+    case "joueur"_h:
+      parse_fichier_joueur(entree.second, "joueur", monde, joueur_1, monde.parametres.couleur_joueur_1);
       break;
-    }
-    case "joueur_1"_h: {
-      if (!monde.deux_joueurs) {
-        cerr << "'joueur_1' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur'." << endl;
-        exit(1);
-      }
-      if (entry.second->type != YAML::MAP) {
-        cerr << "'joueur_1' devrait être une map !" << endl;
-        exit(1);
-      }
-
-      for (auto entree_joueur : entry.second->valeur_map) {
-        string clef = entree_joueur.first;
-        auto valeur = entree_joueur.second;
-
-        switch (hash_str(clef)) {
-        case "ordonnee"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'joueur_1.ordonnee' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            joueur_1.ordonnee = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'joueur_1.ordonnee' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        case "abscisse"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'joueur_1.abscisse' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            joueur_1.abscisse = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'joueur_1.abscisse' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        }
-      }
-
+    case "joueur_1"_h:
+      parse_fichier_joueur(entree.second, "joueur_1", monde, joueur_1, monde.parametres.couleur_joueur_1);
       break;
-    }
-    case "joueur_2"_h: {
-      if (!monde.deux_joueurs) {
-        cerr << "'joueur_2' ne peut pas être utilisé en mode deux joueurs ! Utilisez 'joueur'." << endl;
-        exit(1);
-      }
-      if (entry.second->type != YAML::MAP) {
-        cerr << "'joueur_2' devrait être une map !" << endl;
-        exit(1);
-      }
-
-      for (auto entree_joueur : entry.second->valeur_map) {
-        string clef = entree_joueur.first;
-        auto valeur = entree_joueur.second;
-
-        switch (hash_str(clef)) {
-        case "ordonnee"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'joueur_2.ordonnee' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            joueur_2.ordonnee = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'joueur_2.ordonnee' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        case "abscisse"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'joueur_2.abscisse' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            joueur_2.abscisse = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'joueur_2.abscisse' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        }
-      }
-
+    case "joueur_2"_h:
+      parse_fichier_joueur(entree.second, "joueur_2", monde, joueur_2, monde.parametres.couleur_joueur_2);
       break;
-    }
-
-    case "drapeau"_h: {
-      if (entry.second->type != YAML::MAP) {
-        cerr << "'drapeau' devrait être une map !" << endl;
-        exit(1);
-      }
-
-      for (auto entree_drapeau : entry.second->valeur_map) {
-        string clef = entree_drapeau.first;
-        auto valeur = entree_drapeau.second;
-
-        switch (hash_str(clef)) {
-        case "ordonnee"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'drapeau.ordonnee' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            drapeau.ordonnee = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'drapeau.ordonnee' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        case "abscisse"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'drapeau.abscisse' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            drapeau.abscisse = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'drapeau.abscisse' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        }
-      }
-
+    case "drapeau"_h:
+      parse_fichier_joueur(entree.second, "drapeau", monde, drapeau, monde.parametres.couleur_drapeau);
       break;
-    }
 
-    case "parametres"_h: {
-      if (entry.second->type != YAML::MAP) {
-        cerr << "'parametres' devrait être une map !" << endl;
-        exit(1);
-      }
-
-      for (auto entree_parametres : entry.second->valeur_map) {
-        string clef = entree_parametres.first;
-        auto valeur = entree_parametres.second;
-
-        cout << "parametres." << clef << ": " << valeur->valeur_string << endl;
-
-        switch (hash_str(clef)) {
-        case "type_jeu"_h: {
-          if (valeur->type != YAML::STRING) {
-            cerr << "'parametres.type_jeu' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          string valeur_low;
-          for (const char &c : valeur->valeur_string)
-            valeur_low.push_back(tolower(c));
-
-          switch (hash_str(valeur_low)) {
-          case "normal"_h:
-            monde.parametres.type_jeu = TypeJeu::NORMAL;
-            break;
-          case "fog of war"_h:
-            monde.parametres.type_jeu = TypeJeu::FOG_OF_WAR;
-            break;
-          case "aveugle"_h:
-            monde.parametres.type_jeu = TypeJeu::AVEUGLE;
-            break;
-          default:
-            cerr << "'parametres.type_jeu' devrait être un de : 'Normal', 'Fog of War', 'Aveugle' !" << endl;
-            exit(1);
-          }
-
-          break;
-        }
-        case "rayon"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'parametres.rayon' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            monde.parametres.rayon = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'parametres.rayon' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        case "duree_cycle"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'parametres.duree_cycle' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          try {
-            monde.parametres.duree_cycle = std::stoul(valeur->valeur_string);
-          } catch (int _) {
-            cout << "'parametres.duree_cycle' devrait être un 'size_t' !";
-            exit(1);
-          }
-          break;
-        case "force_ASCII"_h:
-          if (valeur->type != YAML::STRING) {
-            cerr << "'parametres.force_ASCII' devrait être une string !" << endl;
-            exit(1);
-          }
-
-          switch (hash_str(valeur->valeur_string)) {
-          case "true"_h:
-            monde.parametres.force_ASCII = true;
-            break;
-          case "false"_h:
-            monde.parametres.force_ASCII = false;
-            break;
-          default:
-            cerr << "'parametres.force_ASCII' devrait être un booléen !" << endl;
-            exit(1);
-          }
-        }
-      }
-
+    case "parametres"_h:
+      parse_fichier_parametres(entree.second, monde);
       break;
-    }
     }
   }
 
-  if (matrice_str.empty()) {
-    cerr << "Aucune grille n'a été fournie !" << endl;
-    exit(1);
-  }
+  if (matrice_str.empty())
+    quitter("Aucune grille n'a été fournie !");
 
-  if (matrice_str.size() != nb_lignes) {
-    cerr << "'nb_lignes' ne colle pas avec la grille fournie !" << endl;
-    exit(1);
-  }
+  if (matrice_str.size() != nb_lignes)
+    quitter("'nb_lignes' ne colle pas avec la grille fournie !");
 
   bool lignes_ok = std::all_of(matrice_str.begin(), matrice_str.end(),
                                [nb_colonnes](string ligne) { return ligne.size() == nb_colonnes; });
-  if (!lignes_ok) {
-    cerr << "'nb_colonnes' ne colle pas avec la grille fournie !" << endl;
-    exit(1);
-  }
+  if (!lignes_ok)
+    quitter("'nb_colonnes' ne colle pas avec la grille fournie !");
 
-  if (joueur_1.abscisse >= nb_colonnes || joueur_1.ordonnee >= nb_lignes) {
-    cerr << "Le joueur ne peut pas être en dehors de la grille !" << endl;
-    exit(1);
-  }
-  if (drapeau.abscisse >= nb_colonnes || drapeau.ordonnee >= nb_lignes) {
-    cerr << "Le drapeau ne peut pas être en dehors de la grille !" << endl;
-    exit(1);
-  }
+  if (joueur_1.abscisse >= nb_colonnes || joueur_1.ordonnee >= nb_lignes)
+    quitter("Le joueur ne peut pas être en dehors de la grille !");
+  if (drapeau.abscisse >= nb_colonnes || drapeau.ordonnee >= nb_lignes)
+    quitter("Le drapeau ne peut pas être en dehors de la grille !");
 
   monde.labyrinthe.assign(nb_lignes, ligne_t(nb_colonnes, kVide));
   monde.murs.assign(nb_lignes, ligne_t(nb_colonnes, kVide));

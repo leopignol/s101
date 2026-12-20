@@ -1,6 +1,7 @@
 #include "constantes.h"
 #include "jeu.h"
 #include "types.h"
+#include "util.h"
 
 #include <sys/types.h>
 
@@ -17,10 +18,8 @@ int main(int argc, char *argv[]) {
   else
     init_matrice(monde);
 
-  if (monde.labyrinthe.empty() || monde.murs.empty()) {
-    cerr << "Labyrinthe invalide !" << endl;
-    exit(1);
-  }
+  if (monde.labyrinthe.empty() || monde.murs.empty())
+    quitter("Labyrinthe invalide !");
 
   cout << "Création d'une matrice " << monde.labyrinthe.size() << "x" << monde.labyrinthe[0].size() << "." << endl;
   cout << "Mode: ";

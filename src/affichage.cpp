@@ -1,6 +1,7 @@
 #include "constantes.h"
 #include "jeu.h"
 #include "types.h"
+#include "util.h"
 
 #include <sys/ioctl.h>
 
@@ -16,7 +17,7 @@ void couleur_bg(uint8_t code) { cout << "\033[" << (unsigned)code + (code == kRe
 void afficher_matrice(const Monde &monde) {
   switch (monde.cycle) {
   case Cycle::JOUR:
-    couleur_bg(kWhite);
+    couleur_bg(kBlanc);
     break;
   case Cycle::NUIT:
     couleur_bg(kNoir);
@@ -43,7 +44,7 @@ void afficher_matrice(const Monde &monde) {
           string mur;
           char direction = monde.murs[i][j];
           if (direction < 0b0001 || direction > 0b1111)
-            exit(1);
+            quitter("Matrice de direction invalide !");
 
           switch (monde.parametres.type_jeu) {
           case TypeJeu::NORMAL:
@@ -82,7 +83,7 @@ void afficher_matrice(const Monde &monde) {
 
       switch (monde.cycle) {
       case Cycle::JOUR:
-        couleur_bg(kWhite);
+        couleur_bg(kBlanc);
         break;
       case Cycle::NUIT:
         couleur_bg(kNoir);

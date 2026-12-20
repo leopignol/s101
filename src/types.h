@@ -34,6 +34,7 @@ struct Parametres {
   std::string joueur_2     = "\u263B";
   uint8_t couleur_joueur_1 = kRouge;
   uint8_t couleur_joueur_2 = kBleu;
+  uint8_t couleur_drapeau  = kVert;
   size_t rayon             = 5;
   uint8_t duree_cycle      = 25;
   bool force_ASCII         = false;
