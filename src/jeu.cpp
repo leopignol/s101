@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-using std::cin, std::cout, std::cerr, std::endl, std::string, std::vector;
+using std::cin, std::cout, std::endl, std::string, std::vector;
 
 void parse_fichier_deux_joueurs(const std::shared_ptr<YAML::Value> &fichier, Monde &monde) {
   auto val = fichier->valeur_map.at("deux_joueurs");
